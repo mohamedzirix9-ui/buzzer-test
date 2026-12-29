@@ -8,7 +8,7 @@
 
   let S = null;
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  const defaults = { lang: C.lang, theme: 'sunset', anti: true, antiBlur: true, showQ: true, teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', review: [], choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
+  const defaults = { lang: C.lang, theme: 'sunset', anti: true, antiBlur: true, cheatPen: 0, showQ: true, teams: null, total: 5, round: 1, ties: 0, timerOn: true, seconds: 15, autoTie: true, autoRandom: true, point: 1, deduct: false, penalty: 1, allowNeg: true, steal: true, stealSeconds: 5, early: true, reveal: true, lastMult: 1, multPen: false, streakBonus: 0, streakFrom: 3, sound: true, volume: 90, awake: true, mult: 1, history: [], questions: [], quiz: [], mode: 'buzz', review: [], choiceSeconds: 20, sets: [], setId: null, fastest: null, champion: null };
   if (!S) {
     S = Object.assign({}, defaults);
     // استرجاع أسماء وألوان الفرق من النسخة السابقة
@@ -33,7 +33,7 @@
   let room = '', players = {}, lastView = '';
   let W = null, tvReview = false;
   // حركات الفوز والخسارة: تُنشر للأجهزة الأخرى بعد كل نتيجة
-  let fx = null, before = {}, outs = {}, seen = {};
+  let fx = null, before = {}, outs = {}, seen = {}, cheats = [];
   const scores = () => { const o = {}; S.teams.forEach((x, i) => { o[i + 1] = x.score; }); return o; };
   const full = (n) => ({ n, name: team(n).name, color: team(n).color, av: Fx.clean(team(n).av, n), score: team(n).score });
   const fxId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -44,32 +44,49 @@
       const others = ids().filter((k) => k !== n).map((k) => now[k]), top = Math.max(now[n], ...others);
       let losses = 0;
       for (let i = S.history.length - 1; i >= 0; i--) { const h = S.history[i]; if (h.team !== team(n).name) continue; if (h.result === 'correct' || h.result === 'steal') break; losses++; }
-      const s = { i: n - 1, n: S.teams.length, rank: rank(now, n), was: rank(Object.assign({}, now, before), n), streak: team(n).streak, losses, gap: num(top - now[n]), lead: num(now[n] - Math.max(...others)), late: S.total > 0 && S.round >= S.total * .6 };
+      const mine = S.history.filter((h) => h.n === n && h.round === S.round).pop();
+      const s = { stole: !!mine && mine.result === 'steal', fast: !!mine && Number(mine.time) > 0 && Number(mine.time) < 1.5, i: n - 1, n: S.teams.length, rank: rank(now, n), was: rank(Object.assign({}, now, before), n), streak: team(n).streak, losses, gap: num(top - now[n]), lead: num(now[n] - Math.max(...others)), late: S.total > 0 && S.round >= S.total * .6 };
       const e = event(n) || 'idle';
       out[n] = Moves.pick(Moves.mood(e, s), seed + ':' + n, n);
+      // درجة التوتر من 0 إلى 3: أواخر المباراة، تقارب النقاط، تتابع الأخطاء
+      out[n].k = (s.late ? 1 : 0) + (s.gap <= 1 || (s.rank === 1 && s.lead <= 1) ? 1 : 0) + (s.losses >= 2 ? 1 : 0);
       if ((e === 'win' || e === 'lose' || e === 'idle') && s.rank !== s.was && (s.rank === 1 || s.was === 1 || s.rank === S.teams.length || Math.abs(s.rank - s.was) > 1)) place[n] = { rank: s.rank, was: s.was, move: Moves.pick(s.rank < s.was ? (s.rank === 1 ? 'proud' : 'comeback') : (s.was === 1 ? 'shock' : 'determined'), seed + 'p' + n) };
     });
     return { moods: out, place };
   }
   function celebrate(winners, losers) {
     fx = { id: fxId(), winners, losers, before, pts: winners.length ? num(team(winners[0]).score - (before[winners[0]] || 0)) : 0 };
-    Object.assign(fx, moodsFor(fx.id, (n) => (winners.includes(n) ? 'win' : losers.includes(n) ? 'lose' : '')));
+    Object.assign(fx, moodsFor(fx.id, (n) => (cheats.includes(n) ? 'caught' : winners.includes(n) ? 'win' : losers.includes(n) ? 'lose' : '')));
     if (winners.length || losers.length) Fx.play('banner', { winners: winners.map(full), losers: losers.map(full) }, { duration: 2.6, max: 1.3 });
   }
-  // من يغادر صفحته أثناء الجولة يُحرم منها (وضع منع الغش)
+  // من يغادر صفحته أثناء الجولة يُحرم منها (وضع منع الغش)، وقد تُخصم منه نقاط
+  function punish(n) {
+    outs[n] = true; cheats.push(n);
+    const d = team(n), had = d.score;
+    let after = num(had - (S.cheatPen || 0));
+    if (!S.allowNeg && after < 0) after = Math.min(0, had);
+    d.score = after; d.streak = 0;
+    log(n, 'left', num(after - had));
+  }
   function onFlags(v) {
     if (!S.anti || (phase !== 'armed' && phase !== 'go' && phase !== 'answer')) return;
-    let changed = false;
+    let changed = false, turnLost = false;
     ids().forEach((n) => {
       if (!v[n] || outs[n]) return;
-      outs[n] = true; changed = true;
-      C.toast('⚠️ ' + team(n).name + ' · ' + t('h_left'));
-      if (phase === 'answer') return;
-      locked[n] = true; team(n).streak = 0; log(n, 'left'); delete picks[n];
+      changed = true;
+      punish(n);
+      locked[n] = true; delete picks[n];
+      if (phase === 'answer' && turnTeam === n) turnLost = true;
     });
     if (!changed) return;
     sfx('wrong'); save();
-    if (isChoice()) { render(); checkAll(); } else if (phase !== 'answer' && !eligible().length) finishRound(); else { evaluate(); render(); }
+    if (turnLost) {
+      // صاحب الدور غادر: يمر الدور لغيره دون انتظار الحَكَم
+      const free = eligible();
+      if (!free.length) { celebrate([], cheats.slice()); finishRound(); }
+      else give(queue.find((n) => !locked[n]) || free[0], 'pass');
+    } else if (phase === 'answer') render();
+    else if (isChoice()) { render(); checkAll(); } else if (!eligible().length) finishRound(); else { evaluate(); render(); }
   }
 
   // المجموعة المفتوحة تتحدث تلقائياً مع كل تعديل
@@ -261,6 +278,9 @@
   function give(n, kind, time) {
     stopRound();
     phase = 'answer';
+    const id = goId, flags = Net.room(room, 'flags/' + id);
+    refs.push(flags);
+    flags.on('value', (s) => { if (id === goId && phase === 'answer') onFlags(s.val() || {}); }, Net.denied);
     turnTeam = n;
     turn = kind;
     elapsed = time || '';
@@ -373,7 +393,7 @@
     if (isChoice() && !data) { C.toast(t('needQ') + ' ' + S.round); openEditor(S.round - 1); return; }
     C.audio();
     reveal = null; locked = {}; showAnswer = false; tvReview = false;
-    fx = null; outs = {}; before = scores(); Fx.stop();
+    fx = null; outs = {}; cheats = []; before = scores(); Fx.stop();
     // أول جولة: يقدّم كل فريق حركة البداية قبل السؤال
     if (!introDone && !S.history.length && S.round === 1) {
       introDone = true;
@@ -395,7 +415,7 @@
     const wasIdle = phase === 'idle' || phase === 'champion';
     if (!wasIdle) stopRound();
     Object.assign(S, JSON.parse(undo));
-    stopIntro(); undo = null; reveal = null; fx = null; Fx.stop(); locked = {}; turnTeam = 0;
+    cheats = []; outs = {}; stopIntro(); undo = null; reveal = null; fx = null; Fx.stop(); locked = {}; turnTeam = 0;
     phase = S.champion ? 'champion' : 'idle';
     save();
     render();
@@ -406,7 +426,7 @@
     S.teams.forEach((x) => { x.score = 0; x.streak = 0; });
     S.total = Math.max(0, S.total - S.ties);
     S.round = 1; S.ties = 0; S.history = []; S.review = []; S.mult = 1; S.fastest = null; S.champion = null;
-    stopIntro(); cave.reset(); phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0; W = null; tvReview = false;
+    stopIntro(); cave.reset(); cheats = []; outs = {}; phase = 'idle'; locked = {}; reveal = null; fx = null; Fx.stop(); turnTeam = 0; W = null; tvReview = false;
     save();
     render();
   }
@@ -419,7 +439,7 @@
     if (!room || !Net.connected) { C.toast(Net.error || t('connecting')); return; }
     const data = isChoice() ? playable() : question();
     if (!data) { C.toast(t('needQ') + ' ' + S.round); openEditor(S.round - 1); return; }
-    C.audio(); stopRound(); Fx.stop(); fx = null; reveal = null; outs = {}; before = scores(); tvReview = false;
+    C.audio(); stopRound(); Fx.stop(); fx = null; reveal = null; outs = {}; cheats = []; before = scores(); tvReview = false;
     phase = 'wager';
     W = { id: 'w' + Date.now().toString(36), stage: 'stake', data, topic: '', stakes: {}, answers: {}, ok: {} };
     ids().forEach((n) => { if (maxStake(n) <= 0) W.stakes[n] = 0; });
@@ -445,7 +465,7 @@
       const online = ids().filter((n) => players[n] && players[n].online);
       if (online.length && online.every((n) => W.answers[n] || outs[n])) closeWager();
     });
-    watchRoom('flags/' + W.id, (v) => { if (S.anti) ids().forEach((n) => { if (v[n] && !outs[n]) { outs[n] = true; C.toast('⚠️ ' + team(n).name + ' · ' + t('h_left')); } }); });
+    watchRoom('flags/' + W.id, (v) => { if (!S.anti || W.stage !== 'question') return; let caught = false; ids().forEach((n) => { if (v[n] && !outs[n]) { punish(n); caught = true; } }); if (caught) { sfx('wrong'); save(); render(); } });
     sfx('t_alarm');
     render();
   }
@@ -498,6 +518,8 @@
     room: () => room,
     online: (n) => !!(players[n] && players[n].online),
     anti: () => S.anti,
+    cheatReset: () => { outs = {}; cheats = []; },
+    cheat: (n) => { if (!outs[n]) { punish(n); sfx('wrong'); save(); } },
     toast: (x) => C.toast(x),
     // كل أسئلة الاختيارات الجاهزة
     pool: () => S.quiz.map((x) => {
@@ -907,10 +929,11 @@
   function publish() {
     if (!room || !Net.connected) return;
     const d = phase === 'dragon' ? cave.view() : null;
+    const alert = cheats.length ? { teams: cheats.slice(), pen: S.cheatPen || 0 } : null;
     if (d) {
       const teams = {};
       ids().forEach((n) => { const x = team(n); teams[n] = { name: x.name, color: x.color, score: x.score, streak: x.streak, av: Fx.clean(x.av, n) }; });
-      const v = Object.assign({ lang: S.lang, theme: S.theme, phase: 'dragon', teams, showQ: S.showQ, anti: S.anti, antiBlur: S.antiBlur, quiet: !S.sound, played: S.round, mode: S.mode }, d);
+      const v = Object.assign({ alert, lang: S.lang, theme: S.theme, phase: 'dragon', teams, showQ: S.showQ, anti: S.anti, antiBlur: S.antiBlur, quiet: !S.sound, played: S.round, mode: S.mode }, d);
       const json = JSON.stringify(v);
       if (json === lastView) return;
       lastView = json;
@@ -928,6 +951,7 @@
     const winners = {};
     if (S.champion) S.champion.winners.forEach((n) => { winners[n] = true; });
     const v = {
+      alert,
       lang: S.lang, theme: S.theme, phase: phase === 'dragon' ? 'idle' : phase, goId, startAt, endsAt, turn, turnTeam, turnEndsAt, elapsed, early: S.early,
       locked, teams, winners, round: roundLabel(), played: S.round, fastest: S.fastest,
       // السؤال لا يُرسل إلا بعد إشارة الانطلاق، والجواب لا يُرسل إلا بعد الجولة
@@ -961,18 +985,39 @@
     renderQuestion();
     renderBoard();
     renderActions();
+    C.cheatBar($('cheatBox'), cheats.map((n) => team(n).name), S.cheatPen);
     if (window.Net) { renderRoom(); publish(); }
   }
 
   // ---------- الإعدادات ----------
+  let colorFor = 0;
+  const PALETTE = ['#e11d48', '#dc2626', '#ea580c', '#d97706', '#a16207', '#65a30d', '#16a34a', '#059669', '#0d9488', '#0891b2', '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea', '#c026d3', '#db2777', '#9f1239', '#78563f', '#475569'];
+  function palette(n) {
+    const box = C.el('div', 'palette');
+    box.appendChild(C.el('b', '', t('teamColor') + ' · ' + team(n).name));
+    PALETTE.forEach((v) => {
+      const other = ids().find((i) => i !== n && team(i).color.toLowerCase() === v);
+      const b = C.el('button', team(n).color.toLowerCase() === v ? 'on' : '', team(n).color.toLowerCase() === v ? '✓' : other ? String(other) : '');
+      b.type = 'button'; b.dataset.c = v; b.style.setProperty('--sw', v); b.setAttribute('aria-label', v);
+      // لون فريق آخر يبقى ظاهراً برقمه ولا يُختار، حتى لا يتشابه فريقان
+      b.disabled = !!other;
+      b.addEventListener('click', () => { team(n).color = v; colorFor = 0; save(); renderTeams(); render(); });
+      box.appendChild(b);
+    });
+    return box;
+  }
   function renderTeams() {
     const list = $('teamList');
     list.textContent = '';
     ids().forEach((n) => {
       const d = team(n);
       const r = C.el('div', 'teamrow');
-      const color = C.el('input'); color.type = 'color'; color.value = d.color;
-      color.addEventListener('input', () => { d.color = color.value; save(); render(); });
+      // زر لون بشكل المظهر نفسه بدل نافذة ألوان الهاتف
+      const color = C.el('button', 'swatch' + (colorFor === n ? ' on' : '')); color.type = 'button'; color.dataset.color = n;
+      color.style.setProperty('--sw', d.color);
+      color.setAttribute('aria-label', t('teamColor') + ' · ' + d.name);
+      color.setAttribute('aria-expanded', String(colorFor === n));
+      color.addEventListener('click', () => { colorFor = colorFor === n ? 0 : n; renderTeams(); });
       const name = C.el('input', 'field'); name.value = d.name; name.maxLength = 22; name.dataset.team = n;
       name.addEventListener('input', () => { d.name = name.value.trim() || t('team') + ' ' + n; save(); render(); });
       // تعديل الحكم يصل إلى هاتف الفريق
@@ -986,6 +1031,7 @@
         r.appendChild(x);
       }
       list.appendChild(r);
+      if (colorFor === n) list.appendChild(palette(n));
     });
     $('addTeam').disabled = S.teams.length >= 10;
   }
@@ -1019,7 +1065,7 @@
     });
   }
   function openSettings() { fillSettings(); $('setSheet').hidden = false; }
-  const LIMITS = { total: [0, 99], choiceSeconds: [5, 180], seconds: [5, 180], point: [0.1, 1000], penalty: [0, 1000], stealSeconds: [3, 60], lastMult: [1, 3], streakBonus: [0, 100], streakFrom: [2, 20], volume: [0, 100] };
+  const LIMITS = { cheatPen: [0, 1000], total: [0, 99], choiceSeconds: [5, 180], seconds: [5, 180], point: [0.1, 1000], penalty: [0, 1000], stealSeconds: [3, 60], lastMult: [1, 3], streakBonus: [0, 100], streakFrom: [2, 20], volume: [0, 100] };
   document.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('change', () => {
     const k = el.dataset.k;
     if (el.type === 'checkbox') S[k] = el.checked;

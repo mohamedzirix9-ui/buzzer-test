@@ -218,6 +218,9 @@ const ACT={
  nervous:['think','cover','pray','shrug','facepalm'], shock:['cover','up','shrug','facepalm'], sad:['down','facepalm','cover','shrug'],
  angry:['hips','cross','flex','point','cheer'], despair:['facepalm','cover','down','shrug'], determined:['flex','salute','point','cross','book'],
  eager:['wave','cheer','mic','clap','heart'], calm:['coffee','book','down','pray','cross'], focus:['think','book','point','coffee'],
+  clutch:['cheer','dab','trophy','flex','heart'], underdog:['cheer','up','selfie','peace','wave'], lightning:['point','flex','ok','thumbs','peace'],
+  dominate:['cross','coffee','hips','selfie','ok'], steal:['ok','peace','point','selfie','thumbs'], panic:['cover','facepalm','pray','think','shrug'],
+  oops:['facepalm','shrug','cover','think','pray'], hope:['pray','flex','heart','up','thumbs'], ready:['pray','think','clap','cover','book'], caught:['cover','shrug','facepalm','down','think'],
  glory:['trophy','cheer','up','dab','selfie','heart'], sport:['clap','thumbs','wave','salute','heart']
 };
 // شخصيات جاهزة: لباس وشعر وملحقات متناسقة

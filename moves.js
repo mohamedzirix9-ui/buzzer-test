@@ -43,6 +43,16 @@ const BODY = {
   kneel: () => [0, .14, -4, 1.06, .84],
   turnaway: (t) => [sin(t * 1.4) * .03, 0, 7, -1 + Math.max(0, sin(t * 1.2)) * .06, 1],
   pop: (t) => { const x = Math.min(1, t / .5), s = 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2); return [0, -abs(sin(t * 4)) * .05, 0, s, s]; },
+  zigzag: (t) => [(abs(m1(t / 1.2) * 4 - 2) - 1) * .2, -abs(sin(t * 10)) * .07, sin(t * 5) * 9, 1, 1],
+  orbit: (t) => [Math.cos(t * 3.2) * .14, sin(t * 3.2) * .1 - .06, sin(t * 3.2) * 10, 1, 1],
+  drumroll: (t) => [sin(t * 40) * .012, -abs(sin(t * 20)) * .03, sin(t * 20) * 3, 1 + sin(t * 20) * .025, 1],
+  slide: (t) => { const k = Math.min(1, t / .7), e = 1 - Math.pow(1 - k, 3); return [(e - 1) * .6 + sin(t * 2) * .03, 0, (1 - e) * -18, 1, 1]; },
+  rubber: (t) => { const k = sin(t * 9) * Math.exp(-m1(t / 1.6) * 2.4) * .26; return [0, -abs(k) * .35, 0, 1 + k, 1 - k]; },
+  tiptoe: (t) => [sin(t * 1.7) * .17, -.02 - abs(sin(t * 8)) * .035, sin(t * 8) * 2, .96, 1.04],
+  faint: (t) => { const k = Math.min(1, Math.max(0, t - .7) / .7); return [sin(t * 7) * .03 * (1 - k) - k * .06, k * k * .13, sin(t * 6) * 8 * (1 - k) - k * 42, 1, 1]; },
+  lap: (t) => { const k = m1(t / 2.2), a = k * PI * 2; return [sin(a) * .3, -abs(sin(a * 4)) * .11, Math.cos(a) * 9, Math.cos(a) < -.6 ? -1 : 1, 1]; },
+  shiver: (t) => [sin(t * 48) * .018, .05, sin(t * 48) * 2, 1.03, .9],
+  heroic: (t) => { const k = Math.min(1, t / .6); return [0, -sin(k * PI) * .2 - abs(sin(t * 2)) * .03, 0, 1 + k * .1 + sin(t * 4) * .015, 1 + k * .1]; },
   charge: (t) => { const k = m1(t / 1.4); return [k < .5 ? -k * .2 : -.1 + sin((k - .5) * 2 * PI) * .3, k < .5 ? .02 : -.04, k < .5 ? -6 : 12, k < .5 ? 1.08 : 1, k < .5 ? .92 : 1]; }
 };
 
@@ -64,6 +74,16 @@ const EMO = {
   calm: ['هادئ', 'Calme', 'Calm', '😌', '#14b8a6', 'sleep', ['float down zzz', 'sway down leaves', 'nod hips bubbles', 'float hips bubbles', 'lean down zzz']],
   focus: ['مركّز', 'Concentré', 'Focused', '🧐', '#0891b2', 'determined', ['nod point question', 'beat hips sparks', 'pace hips question', 'march point wind', 'zoom clap bolt']],
   glory: ['أبطال!', 'Champions !', 'Champions!', '🏆', '#f59e0b', 'star', ['flip up fireworks', 'rocket cheer trophy', 'dance up confetti', 'spin up trophy', 'jump wave fireworks', 'twirl cheer crown', 'hop up balloons']],
+  clutch: ['في آخر لحظة!', 'Sur le fil !', 'Clutch!', '⏱️', '#f43f5e', 'star', ['heroic flex bolt', 'lap cheer fireworks', 'rubber up confetti', 'zigzag point sparks', 'faint clap hearts']],
+  underdog: ['مفاجأة المباراة', 'La surprise', 'Underdog', '🌟', '#22d3ee', 'star', ['heroic up stars', 'rubber cheer balloons', 'lap wave confetti', 'orbit flex sparks', 'zigzag up fireworks']],
+  lightning: ['أسرع من البرق', 'Éclair', 'Lightning', '⚡', '#facc15', 'cool', ['zigzag point bolt', 'slide flex bolt', 'drumroll up bolt', 'orbit wave wind', 'heroic point bolt']],
+  dominate: ['مسيطرون', 'Dominateurs', 'Dominating', '😏', '#c084fc', 'proud', ['slide hips crown', 'heroic hips fire', 'orbit point trophy', 'lap hips notes', 'tiptoe wave sparks']],
+  steal: ['خطفوها!', 'Volé !', 'Stolen!', '🦊', '#fb923c', 'cool', ['tiptoe point sparks', 'slide wave stars', 'zigzag clap notes', 'rubber hips confetti', 'orbit cheer sparks']],
+  panic: ['الضغط كبير', 'Panique', 'Panic', '🥵', '#f87171', 'shock', ['drumroll cover sweat', 'zigzag up sweat', 'orbit cover question', 'shiver cover bolt', 'faint down stars']],
+  oops: ['زلّة المتصدّر', 'Faux pas', 'Slip-up', '🙈', '#fbbf24', 'nervous', ['rubber facepalm sweat', 'slide cover question', 'faint facepalm stars', 'shiver facepalm cloud', 'tiptoe cover sweat']],
+  hope: ['الأمل رجع', 'L’espoir revient', 'Hope', '🌈', '#4ade80', 'determined', ['rubber flex sparks', 'heroic cheer stars', 'slide up hearts', 'drumroll flex fire', 'orbit point flag']],
+  ready: ['على أعصابنا', 'Sous tension', 'On edge', '🫣', '#818cf8', 'nervous', ['drumroll clap sweat', 'tiptoe down question', 'shiver cover sweat', 'slide point bolt', 'zigzag clap flag']],
+  caught: ['تحت المراقبة', 'Repérés', 'Caught', '🚨', '#ef4444', 'shock', ['shiver cover anger', 'faint cover stars', 'slide facepalm question', 'drumroll down sweat', 'tiptoe cover cloud']],
   sport: ['روح رياضية', 'Fair-play', 'Good sport', '👏', '#22c55e', 'happy', ['bow clap hearts', 'nod clap sparks', 'sway clap stars', 'hop wave hearts', 'kneel clap flag']]
 };
 
@@ -72,6 +92,16 @@ const EMO = {
 function mood(event, s) {
   const tense = s.late && (s.rank === 1 ? s.lead <= 1 : s.gap <= 1.5);
   const bottom = s.n > 2 ? s.rank === s.n : s.rank === 2 && s.gap >= 3;
+  if (event === 'caught') return 'caught';
+  if (event === 'idle' && s.late && (s.rank === 1 ? s.lead <= 1 : s.gap <= 1.5)) return 'ready';
+  if (event === 'win' && s.stole) return 'steal';
+  if (event === 'win' && s.late && s.rank === 1 && s.lead <= 1) return 'clutch';
+  if (event === 'win' && s.was === s.n && s.rank < s.was && s.n > 2) return 'underdog';
+  if (event === 'win' && s.fast && s.streak < 3) return 'lightning';
+  if (event === 'win' && s.rank === 1 && s.lead >= 5) return 'dominate';
+  if (event === 'win' && s.rank > 1 && s.gap <= 1 && s.streak >= 1 && s.was > 1) return 'hope';
+  if (event === 'lose' && s.late && s.gap <= 1.5 && s.losses >= 2) return 'panic';
+  if (event === 'lose' && s.rank === 1 && s.was === 1 && s.lead < 3) return 'oops';
   if (event === 'start') return s.n > 3 && s.i % 3 === 2 ? 'calm' : s.i % 2 ? 'focus' : 'eager';
   if (event === 'end') return s.rank === 1 ? 'glory' : s.gap <= 1 ? 'shock' : s.rank === 2 ? 'sport' : bottom && s.gap >= 4 ? 'despair' : s.i % 2 ? 'sport' : 'sad';
   if (event === 'win') {
@@ -141,11 +171,13 @@ function effects(kind, t, w, h) {
 
 // الأفاتار وهو يؤدي حركته: عنصر مقاسه size × size*1.19
 function figure(m, t, av, n, size, opts) {
+  // توتر الفريق يسرّع الحركة
+  t *= 1 + Math.min(3, m.k || 0) * .12;
   const mv = EMO[m.e][6][m.i].split(' '), body = BODY[mv[0]] || BODY.pop, o = opts || {};
   // الحركة rise: يصعد من الأسفل ثم يطفو
   // البشر: حركة جسم أهدأ، ويدان خاصتان بهما
   const man = !!(av && av.k) && !!window.Human, act = man ? Human.ACT[m.e] : null;
-  if (man) { const calm = { spin: 'sway', flip: 'jump', roll: 'sway', twirl: 'dance', melt: 'droop', turnaway: 'sway', fall: 'droop', headbang: 'nod', rocket: 'jump' }; if (calm[mv[0]]) { mv[0] = calm[mv[0]]; } mv[1] = act[m.i % act.length]; }
+  if (man) { const calm = { spin: 'sway', flip: 'jump', roll: 'sway', twirl: 'dance', melt: 'droop', turnaway: 'sway', fall: 'droop', headbang: 'nod', rocket: 'jump', faint: 'droop' }; if (calm[mv[0]]) { mv[0] = calm[mv[0]]; } mv[1] = act[m.i % act.length]; }
   const bf = man ? BODY[mv[0]] || BODY.pop : body;
   const b = mv[0] === 'rise' ? [0, Math.max(0, 1 - t / 1) * .5 - abs(sin(t * 3)) * .06, 0, 1, 1] : bf(t);
   const amp = (o.amp === undefined ? 1 : o.amp) * (man ? .6 : 1), h = size * 1.19;

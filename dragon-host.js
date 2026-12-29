@@ -54,7 +54,7 @@
         Net.room(api.room(), 'flags').remove().catch(Net.denied);
         const fl = Net.room(api.room(), 'flags/' + k);
         refs.push(fl);
-        fl.on('value', (snap) => { const v = snap.val() || {}; if (G() && key() === k) inside().forEach((n) => { if (v[n]) G().left[n] = true; }); }, Net.denied);
+        fl.on('value', (snap) => { const v = snap.val() || {}; if (!G() || key() !== k) return; let caught = false; inside().forEach((n) => { if (v[n] && !G().left[n]) { G().left[n] = true; api.cheat(n); caught = true; } }); if (caught) commit(); }, Net.denied);
       }
     }
     function start() {
@@ -83,6 +83,7 @@
     function ask() {
       const g = G(), q = g.pool[g.order[g.qi % g.order.length]];
       g.qi += 1; g.q = q; g.correct = null; g.left = {}; g.wrongs = 0;
+      api.cheatReset();
       step('ask', g.tAnswer);
       commit(); watch();
     }

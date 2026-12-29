@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=20">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -48,8 +48,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #picker button{flex-shrink:0;min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=19"></script>
-<script src="theme.js?v=19"></script>
+<script src="common.js?v=20"></script>
+<script src="theme.js?v=20"></script>
 <style>#buzz:disabled #main,#buzz:disabled #sub{text-shadow:0 0 6px #000,0 2px 8px #000}#edit,#change{background:var(--card)!important;color:var(--text)!important;border-radius:99px;padding:5px 18px;align-self:center}#edit[hidden]{display:none}</style>
 </head>
 <body>
@@ -66,14 +66,14 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <button id="change" hidden></button>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=19"></script>
-<script src="sounds.js?v=19"></script>
-<script src="humans.js?v=19"></script>
-<script src="moves.js?v=19"></script>
-<script src="fx.js?v=19"></script>
-<script src="qr.js?v=19"></script>
-<script src="extra.js?v=19"></script>
-<script src="dragon.js?v=19"></script>
+<script src="net.js?v=20"></script>
+<script src="sounds.js?v=20"></script>
+<script src="humans.js?v=20"></script>
+<script src="moves.js?v=20"></script>
+<script src="fx.js?v=20"></script>
+<script src="qr.js?v=20"></script>
+<script src="extra.js?v=20"></script>
+<script src="dragon.js?v=20"></script>
 <script>
 (function () {
   'use strict';
@@ -82,8 +82,29 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   const room = params.get('room') || '';
   let team = Number(params.get('team')) || 0;
   let myId = '';
-  try { myId = sessionStorage.getItem('pid') || ''; if (!team) team = Number(sessionStorage.getItem('team-' + room)) || 0; } catch (e) {}
-  if (!myId) { myId = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('pid', myId); } catch (e) {} }
+  try { if (!team) team = Number(sessionStorage.getItem('team-' + room)) || 0; } catch (e) {}
+  const fresh = () => Math.random().toString(36).slice(2, 10);
+  const read = (s, k) => { try { return window[s].getItem(k) || ''; } catch (e) { return ''; } };
+  const write = (s, k, v) => { try { window[s].setItem(k, v); } catch (e) {} };
+  const pidReady = new Promise((done) => {
+    const keep = () => { myId = read('localStorage', 'buzzer_pid') || fresh(); write('localStorage', 'buzzer_pid', myId); write('sessionStorage', 'pid', myId); done(); };
+    const other = () => { myId = read('sessionStorage', 'pid'); if (!myId || myId === read('localStorage', 'buzzer_pid')) { myId = fresh(); write('sessionStorage', 'pid', myId); } done(); };
+    if (!navigator.locks) { keep(); return; }
+    navigator.locks.request('buzzer-pid', { ifAvailable: true }, (lock) => { if (!lock) { other(); return; } keep(); return new Promise(() => {}); }).catch(keep);
+  });
+  // الدخول المباشر: يختار الهاتف فريقه وحده، إلا إذا ضغط «تغيير الفريق»
+  let byHand = params.has('pick'), playersReady = false;
+  const refused = {};
+  function autoPick(list) {
+    const mine = myTeams()[0];
+    const free = list.filter((d) => !(players[d.n] && players[d.n].online && players[d.n].id !== myId) && !(refused[d.n] > Date.now() - 4000));
+    const p = (d) => profiles[d.n];
+    const d = free.find((x) => p(x) && p(x).by === myId)
+      || free.find((x) => mine && p(x) && p(x).name === mine.name)
+      || free.find((x) => !p(x) && (!players[x.n] || players[x.n].id === myId))
+      || free.find((x) => !p(x));
+    return d ? d.n : 0;
+  }
   const btn = $('buzz');
   let view = null, players = {}, hostOnline = false, joined = false, joining = false;
   let choice = null, choiceKey = '';
@@ -105,7 +126,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       if (err) { Net.denied(); return; }
       if (mine !== team) return;
       if (ok) { joined = true; save(); ref.onDisconnect().set({ id: myId, online: false }); }
-      else { joined = false; team = 0; C.toast(C.t('busy')); }
+      else { joined = false; refused[mine] = Date.now(); team = 0; C.toast(C.t('busy')); }
       render();
     }, false);
   }
@@ -115,7 +136,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       ref.onDisconnect().cancel();
       ref.set({ id: myId, online: false }).catch(() => {});
     }
-    team = 0; joined = false; save();
+    team = 0; joined = false; byHand = true; draft = null; save();
     render();
   }
 
@@ -343,9 +364,13 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       sc.appendChild(el);
     });
     const me = list.find((d) => d.n === team);
-    if (team && view && !me) { leave(); return; }
+    if (team && view && !me) { leave(); byHand = params.has('pick'); return; }
     if (Dragon.player($('dragonBox'), view, joined ? team : 0, room, list)) { draft = null; renderSetup(); Fx.stop(); Extra.closeSheet(); return; }
 
+    if (!team && !byHand && view && profiles && playersReady && Net.connected && !joining) {
+      const n = autoPick(list);
+      if (n) { team = n; claim(); render(); return; }
+    }
     const picking = !team;
     $('picker').hidden = !picking;
     btn.hidden = picking;
@@ -369,7 +394,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
         b.style.background = d.color;
         b.disabled = !!busy || !Net.connected;
         b.dataset.team = d.n;
-        b.addEventListener('click', () => { team = d.n; C.audio(); claim(); render(); });
+        b.addEventListener('click', () => { byHand = false; team = d.n; C.audio(); claim(); render(); });
         p.appendChild(b);
       });
       $('q').textContent = '';
@@ -391,6 +416,9 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     if (problem || !joined || !view) { show(C.t('wait'), problem, false); return; }
 
     const round = view.round || '';
+    const caught = !!view.alert && Object.values(view.alert.teams).includes(team) && view.phase !== 'champion';
+    btn.classList.toggle('caught', caught);
+    if (caught) { show('🚨', C.t('leftPage') + ' · ' + C.t('outRound') + (view.alert.pen ? ' (−' + view.alert.pen + ')' : ''), false); return; }
     const locked = !!(view.locked && view.locked[team]);
     const left = (end) => (end ? Math.max(0, Math.ceil((end - Net.now()) / 1000)) : '');
     if (view.phase === 'armed' || view.phase === 'go') {
@@ -447,7 +475,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   document.addEventListener('pointerup', () => { const was = C.audioReady(); C.audio(); C.awake(); if (!was) setTimeout(render, 200); });
 
   Net.onStatus(render);
-  if (room.length === 6) Net.load(() => {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && team && !joined) claim(); });
+  if (room.length === 6) pidReady.then(() => Net.load(() => {
     if (!Net.init()) return;
     let was = false;
     Net.onStatus(() => {
@@ -461,16 +490,17 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     Net.room(room, 'host/online').on('value', (s) => { hostOnline = s.val() === true; render(); }, Net.denied);
     Net.room(room, 'players').on('value', (s) => {
       players = s.val() || {};
+      playersReady = true;
       if (team && Net.connected) {
         const c = players[team];
         if (!c || !c.online) claim();
         else joined = c.id === myId;
-        if (c && c.online && c.id !== myId) { team = 0; save(); C.toast(C.t('busy')); }
+        if (c && c.online && c.id !== myId) { refused[team] = Date.now(); team = 0; save(); C.toast(C.t('busy')); }
       }
       render();
     }, Net.denied);
     setInterval(() => { if (view && view.turnEndsAt && view.phase === 'answer') render(); }, 300);
-  });
+  }));
 })();
 </script>
 </body>

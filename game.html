@@ -1540,7 +1540,7 @@
         </div>
     </div>
 
-    <script src="sounds.js?v=19"></script>
+    <script src="sounds.js?v=20"></script>
     <script>
         (function () {
             'use strict';
@@ -3275,7 +3275,7 @@
             function loadNet() {
                 const files = ['https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js',
                     'https://www.gstatic.com/firebasejs/12.15.0/firebase-database-compat.js',
-                    'firebase-config.js', 'net.js?v=19'];
+                    'firebase-config.js', 'net.js?v=20'];
                 $('roomChip').hidden = false;
                 $('roomChip').textContent = '📡 …';
                 return files.reduce((chain, src) => chain.then(() => new Promise((done) => {
@@ -3325,7 +3325,7 @@
             if (isHost) loadNet().then(initHost);
         })();
     </script>
-    <script src="theme.js?v=19"></script>
+    <script src="theme.js?v=20"></script>
     <script>Theme.apply(Theme.saved(), true);</script>
 </body>
 </html>

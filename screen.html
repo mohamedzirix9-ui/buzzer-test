@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=20">
 <style>
 body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-align:center;height:100vh;height:100dvh;overflow:hidden;font-size:clamp(14px,2.2vmin,30px)}
 /* أضواء خلفية متحركة */
@@ -55,12 +55,13 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
 @media (orientation:portrait){.stage{flex:none}#fit{position:static;transform:none}#opts{grid-template-columns:1fr}#board{grid-auto-flow:row;grid-template-columns:1fr 1fr}body{overflow:auto;height:auto;min-height:100dvh}.side{width:auto}}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=19"></script>
-<script src="theme.js?v=19"></script>
+<script src="common.js?v=20"></script>
+<script src="theme.js?v=20"></script>
 <style>#codeBig{background:var(--card);border-radius:2vmin;padding:.2vmin 2.5vmin;position:relative;z-index:2;width:max-content;margin-inline:auto}</style>
 </head>
 <body>
   <div class="glow a"></div><div class="glow b"></div>
+  <div id="cheatBox" class="cheatbox float" role="alert" hidden></div>
   <div class="top">
     <div class="side"><div class="join" id="joinBox"><div class="qr" id="qr"></div><div><div data-t="scan" class="muted"></div><div id="code"></div></div></div></div>
     <div><div class="title" data-t="appName"></div><span id="round"></span></div>
@@ -80,14 +81,14 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
   <div class="bar"><span id="status" class="muted"></span><button class="btn primary" id="report" data-t="report" hidden></button></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=19"></script>
-<script src="sounds.js?v=19"></script>
-<script src="humans.js?v=19"></script>
-<script src="moves.js?v=19"></script>
-<script src="fx.js?v=19"></script>
-<script src="qr.js?v=19"></script>
-<script src="extra.js?v=19"></script>
-<script src="dragon.js?v=19"></script>
+<script src="net.js?v=20"></script>
+<script src="sounds.js?v=20"></script>
+<script src="humans.js?v=20"></script>
+<script src="moves.js?v=20"></script>
+<script src="fx.js?v=20"></script>
+<script src="qr.js?v=20"></script>
+<script src="extra.js?v=20"></script>
+<script src="dragon.js?v=20"></script>
 <script>
 (function () {
   'use strict';
@@ -163,6 +164,7 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
       else if (ph === 'go' && view.mode === 'choice') st = has(view.answered, d.n) ? '✔ ' + C.t('answered') : '…';
       else if (!(players[d.n] && players[d.n].online)) st = C.t('offline');
       else if (d.streak > 1) st = '🔥 ' + d.streak;
+      else if (ph === 'idle') st = '🟢 ' + C.t('connected');
       return [cls, st, d.name, d.score, d.color, d.av, d.n];
     });
     const key = JSON.stringify(rows);
@@ -183,6 +185,9 @@ body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-ali
     C.setLang((view && view.lang) || C.lang);
     Theme.apply((view && view.theme) || Theme.saved());
     const list = C.teamList(view);
+    const al = view && view.alert;
+    C.cheatBar($('cheatBox'), al ? Object.values(al.teams).map((n) => (list.find((d) => d.n === n) || {}).name).filter(Boolean) : [], al && al.pen);
+    $('cheatBox').classList.toggle('low', !!view && view.phase === 'dragon');
     if (Dragon.screen(view, list, room)) { Fx.stop(); champOn = ''; return; }
     const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
     $('status').textContent = problem;

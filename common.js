@@ -53,7 +53,10 @@
     youFirst:['أنت الأسرع!','Le plus rapide !','You were first!'], yourTurn:['دورك! أجب','À vous !','Your turn!'], isAnswering:['يجيب الآن','répond','is answering'],
     noHost:['هاتف التحكم غير متصل','Arbitre hors ligne','Host is offline'], tapSound:['المس الشاشة لتفعيل الصوت','Touchez pour activer le son','Tap to enable sound'],
     h_correct:['صحيحة','Correct','Correct'], h_wrong:['خاطئة','Faux','Wrong'], h_steal:['سرقة','Vol','Steal'], h_stealfail:['سرقة فاشلة','Vol raté','Failed steal'], h_early:['استعجال','Faux départ','False start'], h_zero:['لا إجابة','Sans réponse','No answer'], h_tie:['تعادل','Égalité','Draw'],
-    antiCheat:['وضع منع الغش','Mode anti-triche','Anti-cheat mode'], antiHelp:['من يغادر الصفحة أثناء الجولة يُحرم منها','Quitter la page exclut de la manche','Leaving the page during a round locks you out'],
+    antiCheat:['وضع منع الغش','Mode anti-triche','Anti-cheat mode'], antiHelp:['من يغادر الصفحة أثناء الجولة (ولو لفتح ذكاء اصطناعي) يُقصى منها','Quitter la page pendant la manche (même pour ouvrir une IA) exclut l’équipe','Leaving the page during a round (even to open an AI) locks the team out'],
+    cheatPen:['نقاط تُخصم من المخالف','Points retirés au fautif','Points taken from the offender'], cheatPenHelp:['0 = إقصاء من الجولة فقط','0 = exclusion seule','0 = lock-out only'],
+    susp:['نشاط غير عادي في فريق','Activité suspecte dans l’équipe','Unusual activity in team'], outRound:['خارج هذه الجولة','hors de cette manche','out for this round'],
+    teamColor:['لون الفريق','Couleur de l’équipe','Team colour'],
     leftPage:['غادرتم الصفحة','Vous avez quitté la page','You left the page'], h_left:['غادر الصفحة','A quitté la page','Left the page'], seeScreen:['📺 السؤال في شاشة الجمهور','📺 Question sur l’écran public','📺 See the audience screen'],
     proThemes:["ثيمات احترافية", "Thèmes professionnels", "Professional themes"],
     siteThemes:["ثيمات الموقع", "Thèmes du site", "Site themes"],
@@ -115,6 +118,13 @@
   C.icon = (n) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
   C.icons = (root) => (root || document).querySelectorAll('[data-i]').forEach((el) => { el.insertAdjacentHTML('afterbegin', C.icon(el.dataset.i)); el.removeAttribute('data-i'); });
 
+  // تنبيه منع الغش: يظهر في جهاز التحكم وشاشة الجمهور
+  C.cheatBar = (el, names, pen) => {
+    if (!el) return;
+    el.hidden = !names.length;
+    const text = names.length ? '🚨 ' + C.t('susp') + ' ' + names.join('، ') + ' · ' + C.t('outRound') + (pen ? ' (−' + pen + ')' : '') : '';
+    if (el.textContent !== text) el.textContent = text;
+  };
   C.toast = (msg) => {
     const old = document.querySelector('.toast');
     if (old) old.remove();

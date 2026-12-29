@@ -37,10 +37,13 @@
     return n / (x.size + y.size - n) >= 0.8;
   }
   const existing = () => API.list('buzz').concat(API.list('choice'), API.saved()).filter(Boolean).map((x) => x.q).filter(Boolean);
-  const isDup = (i) => { const q = draft[i].q; return existing().some((e) => same(e, q)) || draft.some((x, k) => k < i && same(x.q, q)); };
+  // «مكرر» يعني: موجود في خانات الأسئلة المفتوحة، أو مرتين في المعاينة
+  const inSlots = () => API.list('buzz').concat(API.list('choice')).filter(Boolean).map((x) => x.q).filter(Boolean);
+  const exact = (a, b) => !!norm(a) && norm(a) === norm(b);
+  const isDup = (i) => { const q = draft[i].q; return inSlots().some((e) => exact(e, q)) || draft.some((x, k) => k < i && exact(x.q, q)); };
 
   // ---------- الحالة ----------
-  let manual = '', tab = 'gen', draft = read(K.draft, []), chat = read(K.chat, []), undo = null, working = false, note = '';
+  let lastDraft = null, manual = '', tab = 'gen', draft = read(K.draft, []), chat = read(K.chat, []), undo = null, working = false, note = '';
   const mode = () => manual || API.mode();
   const url = () => String(read(K.url, '') || '');
   const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -92,12 +95,18 @@
     if (a < 0 || z < a) throw new Error('JSON');
     return JSON.parse(s.slice(a, z + 1));
   }
+  async function timed(address, init) {
+    const c = new AbortController(), id = setTimeout(() => c.abort(), 75000);
+    try { return await fetch(address, Object.assign({ signal: c.signal }, init)); }
+    catch (e) { throw new Error(e.name === 'AbortError' ? 'timeout' : e.message); }
+    finally { clearTimeout(id); }
+  }
   async function gemini(body, apiKey) {
     const p = prompt(body);
     const contents = body.action === 'chat' ? body.messages.map((m) => ({ role: m.role, parts: [{ text: cut(m.text, 4000) }] })) : [{ role: 'user', parts: [{ text: p.ask }] }];
     let status = 0;
     for (const model of MODELS) {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      const r = await timed('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({ system_instruction: { parts: [{ text: p.system }] }, contents, generationConfig: { responseMimeType: 'application/json' } })
       });
@@ -113,7 +122,7 @@
   async function ask(body, server, apiKey) {
     server = server === undefined ? url() : server;
     if (!server) return gemini(body, apiKey === undefined ? key() : apiKey);
-    const r = await fetch(server, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await timed(server, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
@@ -162,7 +171,7 @@
   function fillSlots(kind, pairs) {
     if (API.busy()) { toast(T('busy')); return false; }
     if (!pairs.length) return false;
-    undo = API.state();
+    undo = API.state(); lastDraft = draft.slice();
     const card = API.edit(kind, pairs.map((p) => p[0]), pairs[0][0]);
     pairs.forEach(([i, x]) => {
       const c = card(i);
@@ -174,6 +183,8 @@
       } else set(inputs[0], x.a);
       c.classList.add('ai-new');
     });
+    // ما أُدرج يخرج من المعاينة، وإلا ظهر بعدها «مكرر» مع نفسه
+    draft = draft.filter((x) => !pairs.some((p) => p[1] === x)); keep();
     open(false);
     toast(T('done') + pairs.map((p) => p[0] + 1).join('، '), T('undo'), doUndo);
     render();
@@ -182,7 +193,7 @@
   function doUndo() {
     if (!undo) return;
     if (API.busy()) { toast(T('busy')); return; }
-    API.restore(undo); undo = null; toast(T('undone')); render();
+    API.restore(undo); undo = null; if (lastDraft) { draft = lastDraft; keep(); } toast(T('undone')); render();
   }
 
   // ---------- مظهر خاص بكل مظهر من مظاهر الموقع ----------
@@ -230,7 +241,8 @@
 @keyframes aiBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 #ai{position:fixed;z-index:90;inset:0;background:rgba(4,3,12,.62);display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
 #ai[hidden]{display:none}
-#ai .box{position:relative;width:min(100%,560px);height:91%;display:flex;flex-direction:column;border-radius:var(--rad);overflow:hidden;isolation:isolate;color:#f4f7ff;background:radial-gradient(120% 45% at 50% 0%,color-mix(in srgb,var(--c1) 30%,transparent),transparent 70%),radial-gradient(90% 40% at 100% 100%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 70%),var(--bg);border:1.5px solid color-mix(in srgb,var(--c1) 70%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--c1) 55%,transparent),inset 0 0 34px color-mix(in srgb,var(--c2) 18%,transparent);animation:aiUp .3s ease-out}
+#ai .box{position:relative;width:min(100%,560px);height:91%;display:flex;flex-direction:column;border-radius:var(--rad);overflow:hidden;isolation:isolate;color:#f4f7ff;background:radial-gradient(120% 45% at 50% 0%,color-mix(in srgb,var(--c1) 30%,transparent),transparent 70%),radial-gradient(90% 40% at 100% 100%,color-mix(in srgb,var(--c2) 24%,transparent),transparent 70%),var(--bg);border:1.5px solid color-mix(in srgb,var(--c1) 70%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--c1) 55%,transparent),inset 0 0 34px color-mix(in srgb,var(--c2) 18%,transparent)}
+#ai.enter .box{animation:aiUp .25s ease-out}
 #ai .box::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(color-mix(in srgb,var(--c1) 13%,transparent) 1px,transparent 1px) 0 0/100% 26px,linear-gradient(90deg,color-mix(in srgb,var(--c1) 13%,transparent) 1px,transparent 1px) 0 0/26px 100%;-webkit-mask:linear-gradient(#000,transparent 55%);mask:linear-gradient(#000,transparent 55%)}
 #ai .box::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--c1),var(--c2),transparent);animation:aiScan 4.5s linear infinite;pointer-events:none;will-change:transform}
 @keyframes aiScan{from{transform:translateY(0);opacity:.9}to{transform:translateY(91vh);opacity:0}}
@@ -291,7 +303,7 @@
 #ai .aip button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px}
 #ai .aip button small{font-size:.7rem;font-weight:700}
 #ai summary{cursor:pointer;font-weight:900}
-#ai .aic{background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--c1) 30%,transparent);border-inline-start:3px solid var(--c1);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:7px;animation:aiUp .3s ease-out;flex-shrink:0;color:#f4f7ff}
+#ai .aic{background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--c1) 30%,transparent);border-inline-start:3px solid var(--c1);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:7px;flex-shrink:0;color:#f4f7ff}
 #ai .aic.dup{border-color:#ffb020}
 #ai .warn{color:#ffd166;font-weight:900}
 #ai .opt{display:flex;gap:6px}
@@ -363,7 +375,12 @@
     document.body.appendChild(t);
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), action ? 7000 : 2500);
   }
-  function open(on) { panel.hidden = !on; fab.hidden = on; if (on) { note = ''; render(); } }
+  function open(on) {
+    panel.hidden = !on; fab.hidden = on;
+    if (!on) return;
+    note = ''; render();
+    panel.classList.add('enter'); setTimeout(() => panel.classList.remove('enter'), 350);
+  }
   panel.addEventListener('click', (e) => { if (e.target === panel) open(false); });
 
   const form = { topic: '', count: 10, difficulty: 'medium', source: '', instructions: '', qlang: 'auto', paste: '', replace: false };
@@ -625,6 +642,7 @@
     bd.scrollTop = tab === 'chat' ? bd.scrollHeight : scroll || 0;
   }
   // يتغير شكل المساعد مع مظهر الموقع
-  new MutationObserver(dress).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+  let dressed = themeId();
+  new MutationObserver(() => { if (themeId() !== dressed) { dressed = themeId(); dress(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
   dress();
 })();
