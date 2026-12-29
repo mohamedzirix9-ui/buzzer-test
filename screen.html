@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>جرس المسابقات</title>
+<link rel="stylesheet" href="app.css?v=19">
+<style>
+body{display:flex;flex-direction:column;gap:2vmin;padding:2.5vmin 3vmin;text-align:center;height:100vh;height:100dvh;overflow:hidden;font-size:clamp(14px,2.2vmin,30px)}
+/* أضواء خلفية متحركة */
+.glow{position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;opacity:.35;pointer-events:none;animation:float 16s ease-in-out infinite alternate}
+.glow.a{background:radial-gradient(circle,#6d28d9,transparent 65%);top:-25vmax;left:-20vmax}
+.glow.b{background:radial-gradient(circle,#0ea5e9,transparent 65%);bottom:-30vmax;right:-20vmax;animation-delay:-8s}
+@keyframes float{to{transform:translate(8vw,6vh) scale(1.15)}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:2vmin;min-height:13vmin}
+.join{display:flex;align-items:center;gap:1.5vmin;background:var(--card);border:1px solid var(--line);border-radius:2.5vmin;padding:1.2vmin 2vmin}
+.join .qr{width:11vmin;margin:0;border-radius:1.2vmin;padding:.6vmin}
+#code{direction:ltr;letter-spacing:.3em;font-weight:900;font-size:1.5em;color:var(--accent)}
+.title{font-weight:900;font-size:1.3em}
+#round{display:inline-block;margin-top:.6vmin;background:var(--accent);color:var(--on-accent);font-weight:900;border-radius:99px;padding:.4vmin 3vmin;font-size:1.15em}
+.ring{width:13vmin;height:13vmin;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.1) 0);flex-shrink:0}
+.ring b{width:10.5vmin;height:10.5vmin;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:2.4em;direction:ltr;font-variant-numeric:tabular-nums}
+.side{width:30vw;display:flex}#soundBtn{font-size:.7em;padding:1vmin 1.4vmin}.side.end{justify-content:flex-end;align-items:center;gap:1.5vmin}
+.stage{flex:1;min-height:0;position:relative}
+#fit{position:absolute;left:0;right:0;top:50%;display:flex;flex-direction:column;align-items:center;gap:2.5vmin;transform:translateY(-50%)}
+#qbox{width:min(100%,160vmin);background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:2px solid var(--line);border-radius:4vmin;padding:2.5vmin 4vmin;box-shadow:0 2vmin 6vmin rgba(0,0,0,.35)}
+#q{font-size:5.5vmin;font-weight:900;white-space:pre-wrap;line-height:1.35}
+#a{font-size:4.5vmin;font-weight:900;color:#04291d;background:var(--ok);border-radius:99px;padding:.8vmin 5vmin;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+#banner{font-size:7vmin;font-weight:900;border-radius:4vmin;padding:1.5vmin 7vmin;color:#fff;box-shadow:0 2vmin 7vmin rgba(0,0,0,.45);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+#banner small{display:block;font-size:.45em}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+#opts{width:min(100%,160vmin);display:grid;grid-template-columns:1fr 1fr;gap:2vmin}
+.opt{border-radius:3vmin;display:flex;align-items:center;gap:2vmin;padding:1.6vmin 2.5vmin;color:#fff;font-weight:900;font-size:3.6vmin;text-align:start;min-height:12vmin;transition:.4s;box-shadow:inset 0 -.8vmin 0 rgba(0,0,0,.2)}
+.opt i{font-style:normal;width:7vmin;height:7vmin;border-radius:2vmin;background:rgba(0,0,0,.25);display:grid;place-items:center;flex-shrink:0}
+.opt span.t{flex:1;overflow-wrap:anywhere}
+.opt.no{opacity:.25}.opt.yes{box-shadow:0 0 0 .8vmin #fff inset,0 0 6vmin rgba(255,255,255,.55);transform:scale(1.03)}
+.chips{display:flex;flex-wrap:wrap;gap:.6vmin;justify-content:flex-end;max-width:45%}
+.chip{font-size:.6em;border-radius:99px;padding:.2vmin 1.4vmin;border:.3vmin solid #fff}
+#lobby{display:flex;flex-direction:column;align-items:center;gap:1.2vmin}
+#lobby h1{font-size:4.5vmin;color:var(--accent)}
+#lobby .qr{width:28vmin;border-radius:3vmin;padding:1.5vmin}
+#lobby .num{font-size:5.5vmin;line-height:1.1;font-weight:900;letter-spacing:.3em;direction:ltr}
+#board{margin-top:max(26px,3.5vmin);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1.5vmin}
+.tm{border-radius:3vmin;background:var(--card);border:2px solid var(--line);border-bottom:1.2vmin solid;padding:2.4vmin 1vmin 1vmin;font-weight:900;position:relative;transition:.3s;min-width:0}
+.tm .av svg{height:8vmin;width:auto}
+.tm span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:1.1em}
+.tm b{display:block;font-size:6.5vmin;direction:ltr;line-height:1.15}
+.tm .st{font-size:.85em;min-height:1.45em;color:var(--muted)}
+.tm.lead::before{content:'👑';position:absolute;top:1.6vmin;right:1vmin;font-size:3.4vmin}
+.tm.turn{box-shadow:0 0 0 .6vmin #fff,0 0 5vmin rgba(255,255,255,.4);transform:translateY(-1vmin)}.tm.locked{opacity:.4}
+.bar{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.bar:empty{display:none}
+@media (orientation:landscape){body:has(#board>:nth-child(7)) #lobby .qr{width:15vmin}body:has(#board>:nth-child(7)) #lobby h1{font-size:3vmin}body:has(#board>:nth-child(7)) #lobby .num{font-size:3.6vmin}#board:has(>:nth-child(7)){grid-auto-flow:row;grid-template-columns:repeat(5,1fr);row-gap:max(20px,3vmin)}#board:has(>:nth-child(7)) .tm{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:1vmin;align-items:center;font-size:.8em;padding:1.4vmin 1vmin .4vmin;border-bottom-width:.8vmin}#board:has(>:nth-child(7)) .av{grid-row:1/4}#board:has(>:nth-child(7)) .av svg{height:8vmin}#board:has(>:nth-child(7)) .tm b{font-size:4vmin;line-height:1.05}#board:has(>:nth-child(7)) .tm .st{min-height:1.2em;line-height:1.2}#board:has(>:nth-child(7)) .tm.lead::before{top:.6vmin;right:.4vmin;font-size:2.6vmin}}
+@media (orientation:landscape){body:has(#board>:nth-child(7)) #fit{gap:1.4vmin}body:has(#board>:nth-child(7)) #qbox{width:100%;padding:2vmin 3vmin}body:has(#board>:nth-child(7)) #q{font-size:4.6vmin;line-height:1.3}body:has(#board>:nth-child(7)) #opts{width:100%;gap:1.4vmin}body:has(#board>:nth-child(7)) .opt{min-height:8vmin;padding:.8vmin 2vmin;font-size:3.4vmin}body:has(#board>:nth-child(7)) .opt i{width:5.6vmin;height:5.6vmin}}
+@media (orientation:portrait){.stage{flex:none}#fit{position:static;transform:none}#opts{grid-template-columns:1fr}#board{grid-auto-flow:row;grid-template-columns:1fr 1fr}body{overflow:auto;height:auto;min-height:100dvh}.side{width:auto}}
+</style>
+<link rel="preconnect" href="https://www.gstatic.com">
+<script src="common.js?v=19"></script>
+<script src="theme.js?v=19"></script>
+<style>#codeBig{background:var(--card);border-radius:2vmin;padding:.2vmin 2.5vmin;position:relative;z-index:2;width:max-content;margin-inline:auto}</style>
+</head>
+<body>
+  <div class="glow a"></div><div class="glow b"></div>
+  <div class="top">
+    <div class="side"><div class="join" id="joinBox"><div class="qr" id="qr"></div><div><div data-t="scan" class="muted"></div><div id="code"></div></div></div></div>
+    <div><div class="title" data-t="appName"></div><span id="round"></span></div>
+    <div class="side end"><button class="btn" id="soundBtn" data-t="tapSound"></button><div class="ring" id="ring" hidden><b id="time"></b></div></div>
+  </div>
+  <div class="stage">
+    <div id="fit">
+    <div id="lobby" hidden><h1 data-t="lobby"></h1><div class="qr" id="qrBig"></div><div class="num" id="codeBig"></div></div>
+    <div id="qbox" hidden><div id="q" dir="auto"></div></div>
+    <div id="opts" hidden></div>
+    <div id="wg" class="xbox" hidden></div>
+    <div id="a" hidden></div>
+    <div id="banner" hidden></div>
+    </div>
+  </div>
+  <div id="board"></div>
+  <div class="bar"><span id="status" class="muted"></span><button class="btn primary" id="report" data-t="report" hidden></button></div>
+<script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
+<script src="firebase-config.js"></script>
+<script src="net.js?v=19"></script>
+<script src="sounds.js?v=19"></script>
+<script src="humans.js?v=19"></script>
+<script src="moves.js?v=19"></script>
+<script src="fx.js?v=19"></script>
+<script src="qr.js?v=19"></script>
+<script src="extra.js?v=19"></script>
+<script src="dragon.js?v=19"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = C.$;
+  const room = new URLSearchParams(location.search).get('room') || '';
+  let view = null, players = {}, hostOnline = false, boardKey = '', optsKey = '', lastFx = null, champOn = '';
+  // الفوز ثم الترتيب بعد كل جولة، والتتويج في الأخير
+  function playFx(list) {
+    Fx.mute(view && view.quiet);
+    if (!view) return;
+    const e = view.fx;
+    const champion = view.phase === 'champion';
+    const ended = (d) => Object.assign({}, d, { move: e && e.end && e.end[d.n] });
+    const podium = () => Fx.play('champ', { teams: list.map(ended), winners: list.filter((d) => view.winners && view.winners[d.n]).map((d) => d.n) }, { bottom: 70 });
+    if (lastFx === null) lastFx = e ? e.id : '';
+    else if (e && e.id !== lastFx) {
+      lastFx = e.id;
+      const move = (d) => e.moods && e.moods[d.n];
+      if (e.kind === 'start') { Fx.play('tvstart', { teams: list.map((d) => Object.assign({}, d, { move: move(d) })) }, { duration: 3.9 }); return; }
+      const pick = (ids) => Object.values(ids || {}).map((n) => list.find((d) => d.n === n)).filter(Boolean).map((d) => Object.assign({}, d, { move: move(d) }));
+      const winners = pick(e.winners), losers = pick(e.losers);
+      const before = e.before || {};
+      const teams = list.map((d) => Object.assign({}, d, { move: move(d), before: before[d.n] !== undefined && before[d.n] !== null ? before[d.n] : d.score }));
+      const changed = teams.some((d) => d.before !== d.score);
+      const after = champion ? () => { champOn = 'on'; podium(); } : changed ? () => Fx.play('rank', { teams }, { duration: 7 }) : null;
+      if (champion) champOn = 'soon';
+      if (winners.length || losers.length) Fx.play('tvwin', { winners, losers }, { duration: winners.length ? 3.2 : 2.2, next: after });
+      else if (after) after();
+      return;
+    }
+    if (champion) { if (!champOn) { champOn = 'on'; podium(); } }
+    else {
+      if (champOn) { champOn = ''; Fx.stop(); }
+      if (view.phase === 'armed' || view.phase === 'go' || view.phase === 'wager') Fx.stop();
+    }
+  }
+  const has = (o, n) => !!o && o[n] !== undefined && o[n] !== null;
+
+  function renderOptions(list) {
+    const options = view && view.options;
+    $('opts').hidden = !options || view.phase === 'champion';
+    if (!options) { optsKey = ''; return; }
+    const key = JSON.stringify([options, view.correct, view.picks, list.map((d) => d.name), C.lang]);
+    if (key === optsKey) return;
+    optsKey = key;
+    const box = $('opts');
+    box.textContent = '';
+    const right = view.correct ? Object.values(view.correct) : [];
+    const letters = C.letters();
+    options.forEach((text, k) => {
+      const el = C.el('div', 'opt o' + k + (right.length ? (right.includes(k) ? ' yes' : ' no') : ''));
+      const t = C.el('span', 't', text); t.dir = 'auto';
+      const chips = C.el('span', 'chips');
+      list.filter((d) => has(view.picks, d.n) && view.picks[d.n] === k).forEach((d) => {
+        const c = C.el('span', 'chip', d.name);
+        c.style.background = d.color;
+        chips.appendChild(c);
+      });
+      el.append(C.el('i', '', right.includes(k) ? '✓' : letters[k]), t, chips);
+      box.appendChild(el);
+    });
+  }
+
+  function renderBoard(list) {
+    const top = Math.max(0, ...list.map((d) => d.score));
+    const rows = list.map((d) => {
+      let cls = '', st = '';
+      const ph = view.phase;
+      if (top > 0 && d.score === top) cls += ' lead';
+      if ((ph === 'answer' && view.turnTeam === d.n) || (ph === 'champion' && view.winners && view.winners[d.n])) cls += ' turn';
+      else if (view.locked && view.locked[d.n]) cls += ' locked';
+      if (ph === 'wager' && view.wager) st = (view.wager.done && view.wager.done[d.n] ? '🔒 ' : '… ') + (view.wager.stage === 'question' && !view.options ? '✍️' : '');
+      else if (ph === 'go' && view.mode === 'choice') st = has(view.answered, d.n) ? '✔ ' + C.t('answered') : '…';
+      else if (!(players[d.n] && players[d.n].online)) st = C.t('offline');
+      else if (d.streak > 1) st = '🔥 ' + d.streak;
+      return [cls, st, d.name, d.score, d.color, d.av, d.n];
+    });
+    const key = JSON.stringify(rows);
+    if (key === boardKey) return;
+    boardKey = key;
+    const board = $('board');
+    board.textContent = '';
+    rows.forEach(([cls, st, name, score, color, av, n]) => {
+      const el = C.el('div', 'tm' + cls);
+      el.style.borderBottomColor = color;
+      const pic = C.el('div', 'av'); pic.innerHTML = Fx.svg(av, 'idle', 60, n);
+      el.append(pic, C.el('span', '', name), C.el('b', '', score), C.el('div', 'st', st));
+      board.appendChild(el);
+    });
+  }
+
+  function render() {
+    C.setLang((view && view.lang) || C.lang);
+    Theme.apply((view && view.theme) || Theme.saved());
+    const list = C.teamList(view);
+    if (Dragon.screen(view, list, room)) { Fx.stop(); champOn = ''; return; }
+    const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
+    $('status').textContent = problem;
+    $('soundBtn').hidden = C.audioReady();
+    $('round').textContent = (view && view.round) || '';
+    $('round').hidden = !(view && view.round);
+
+    // شاشة الاستقبال قبل أول جولة
+    const lobby = !view || (view.phase === 'idle' && view.played === 1 && !view.question);
+    $('lobby').hidden = !lobby || room.length !== 6;
+    $('joinBox').style.visibility = lobby || room.length !== 6 ? 'hidden' : '';
+
+    const champion = !!view && view.phase === 'champion';
+    $('qbox').hidden = !view || !view.question || champion;
+    $('q').textContent = (view && view.question) || '';
+    renderOptions(list);
+    $('a').hidden = !(view && view.answerText && (!view.options || champion));
+    $('a').textContent = view && view.answerText ? '✅ ' + view.answerText : '';
+
+    const asking = !!view && view.phase === 'wager' && view.wager && view.wager.stage === 'question';
+    Extra.screenWager($('wg'), view, list);
+    Extra.tvReview(view, list);
+    const end = view && (view.phase === 'go' || asking ? view.endsAt : view.phase === 'answer' ? view.turnEndsAt : 0);
+    $('ring').hidden = !end;
+    if (end) {
+      const total = view.phase === 'go' || asking ? (view.endsAt - view.startAt) / 1000 : Math.max(1, (view.turnEndsAt - Net.now()) / 1000, 5);
+      const left = Math.max(0, (end - Math.max(Net.now(), view.startAt || 0)) / 1000);
+      $('time').textContent = Math.ceil(left);
+      $('ring').style.setProperty('--p', Math.min(100, (left / total) * 100));
+      $('ring').style.setProperty('--c', left <= 5 ? 'var(--bad)' : 'var(--accent)');
+    }
+
+    const banner = $('banner');
+    let title = '', sub = '', color = '';
+    if (view && view.phase === 'armed') { title = C.t('getReady'); color = '#475569'; }
+    else if (view && view.phase === 'go' && view.mode !== 'choice') { title = C.t('go'); color = 'var(--ok)'; sub = view.turn === 'steal' ? C.t('steal') : ''; }
+    else if (view && view.phase === 'answer') {
+      const who = list.find((d) => d.n === view.turnTeam);
+      if (who) { title = who.name; color = who.color; }
+      sub = view.turn === 'normal' ? C.t('first') + ' · ' + view.elapsed + ' ' + C.t('sec') : C.t(view.turn === 'steal' ? 'steal' : view.turn === 'pass' ? 'passed' : 'random');
+    } else if (champion) {
+      const w = list.filter((d) => view.winners && view.winners[d.n]);
+      title = '🏆 ' + w.map((d) => d.name).join(' · '); color = w[0] ? w[0].color : '#475569'; sub = C.t('champion');
+    }
+    const key = title + sub;
+    if (banner.dataset.key !== key) {
+      banner.dataset.key = key;
+      banner.textContent = title;
+      if (sub) banner.appendChild(C.el('small', '', sub));
+      banner.style.background = color;
+      banner.style.animation = 'none'; void banner.offsetWidth; banner.style.animation = '';
+    }
+    banner.hidden = !title;
+    $('report').hidden = !champion;
+    if (view) renderBoard(list);
+    fit();
+    playFx(list);
+  }
+  function fit() {
+    const box = $('fit'), room = box.parentNode.clientHeight;
+    if (matchMedia('(orientation:portrait)').matches) return;
+    const k = box.offsetHeight > room && box.offsetHeight ? room / box.offsetHeight : 1;
+    box.style.transform = 'translateY(-50%) scale(' + k.toFixed(3) + ')';
+    box.dataset.k = k.toFixed(2);
+  }
+  addEventListener('resize', () => { boardKey = ''; render(); });
+  const unlock = () => { C.audio(); C.awake(); setTimeout(render, 200); };
+  document.addEventListener('pointerup', unlock);
+  document.addEventListener('keyup', unlock);
+  $('report').addEventListener('click', () => C.shareReport({ teams: C.teamList(view), fastest: view.fastest, rounds: view.played }));
+  $('code').textContent = $('codeBig').textContent = room;
+  if (room.length === 6) $('qr').innerHTML = $('qrBig').innerHTML = QR.svg(C.url('player.html', room));
+  Net.onStatus(render);
+  if (room.length === 6) Net.load(() => {
+    if (!Net.init()) return;
+    C.listenSfx(room);
+    Net.room(room, 'view').on('value', (s) => { view = s.val(); render(); }, Net.denied);
+    Net.room(room, 'host/online').on('value', (s) => { hostOnline = s.val() === true; render(); }, Net.denied);
+    Net.room(room, 'players').on('value', (s) => { players = s.val() || {}; render(); }, Net.denied);
+    setInterval(render, 200);
+  });
+})();
+</script>
+</body>
+</html>

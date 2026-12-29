@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>جرس المسابقات</title>
+<link rel="stylesheet" href="app.css?v=19">
+<style>
+.wrap{padding-bottom:230px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;gap:8px;align-items:center}
+.pill{flex:1;justify-content:flex-start;min-width:0;padding:6px 10px;overflow:hidden;white-space:nowrap}.pill span{font-size:.72rem}
+.pill b{direction:ltr;letter-spacing:2px;font-size:1.1rem}
+.info{display:flex;justify-content:space-between;align-items:center;font-weight:900;padding:6px 12px;background:var(--card);border-radius:14px}
+.info .time{font-size:1.5rem;color:var(--accent);font-variant-numeric:tabular-nums;direction:ltr}
+.q .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.q .nav{display:flex;gap:6px;direction:ltr}.q .nav button{width:40px;height:36px;border-radius:12px;background:rgba(255,255,255,.1);font-weight:900}
+.q .text{font-size:1.25rem;font-weight:900;margin-bottom:10px;white-space:pre-wrap}
+.q .ans{width:100%;text-align:start;border:1px dashed var(--line);border-radius:14px;padding:10px 12px;font-weight:800}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tm{border-radius:20px;background:var(--card);border:2px solid var(--line);border-top:8px solid;padding:10px;text-align:center;position:relative}
+.tm .name{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm .score{font-size:2.3rem;font-weight:900;direction:ltr;line-height:1.2}
+.tm .adj{display:flex;gap:6px;direction:ltr}.tm .adj button{flex:1;height:36px;border-radius:11px;background:rgba(127,127,150,.18);font-weight:900}
+.tm.turn{border-color:#fff;border-top-width:8px;box-shadow:0 0 28px rgba(255,255,255,.35)}
+.tm.locked{opacity:.45}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-inline-end:6px}.dot.on{background:var(--ok)}
+.fx{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fx button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:16px;font-weight:800;font-size:.78rem}
+.dockbar{position:fixed;bottom:0;left:0;right:0;z-index:20;background:linear-gradient(transparent,var(--bg) 18px);padding:22px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.dockbar>div{width:min(100%,532px);margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.cols{display:flex;gap:8px}.cols>*{flex:1}.cols>.small{flex:0 0 76px}.cols.even>.small{flex:1}#startBtn{font-size:1.05rem;padding-inline:8px}
+.big{min-height:66px;font-size:1.3rem}
+.who{text-align:center;font-weight:900;font-size:1.05rem}.who small{display:block;color:var(--muted)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:.9rem}
+.setrow input[type=number],.setrow select{width:90px;text-align:center}
+.setrow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:#52597e;position:relative;flex-shrink:0;direction:ltr}
+.setrow input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.setrow input[type=checkbox]:checked{background:var(--ok)}.setrow input[type=checkbox]:checked::after{transform:translateX(20px)}
+.card h3{font-size:.95rem;color:var(--accent);margin-bottom:8px}
+.teamrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.teamrow input[type=color]{width:46px;height:46px;border:0;background:none;flex-shrink:0}
+textarea.field{min-height:150px;resize:vertical}
+.hrow{display:flex;gap:10px;align-items:center;border-inline-start:5px solid #64748b;padding:8px 10px;background:var(--card);border-radius:12px}
+.hrow .m{flex:1;min-width:0}.hrow b{direction:ltr}
+.chip{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:800;font-size:.8rem;background:rgba(255,255,255,.1)}
+#qList{display:flex;flex-direction:column;gap:12px}
+.qedit{display:flex;flex-direction:column;gap:8px}.qedit h3{margin:0;display:flex;justify-content:space-between}.mark{color:var(--ok)}
+textarea.qin{min-height:64px}
+.optrow{display:flex;gap:8px;align-items:center}
+.pick{width:46px;height:46px;border-radius:14px;flex-shrink:0;font-weight:900;font-size:1.1rem;color:#fff;opacity:.6}.pick.on{opacity:1;box-shadow:0 0 0 3px #fff inset}
+.stepper{display:flex;align-items:center;gap:12px}.stepper b{font-size:1.5rem;min-width:36px;text-align:center}
+#setsBox{flex-shrink:0}#setsBox summary{font-weight:900;color:var(--accent);cursor:pointer}
+#setsBox[open]{display:flex;flex-direction:column;gap:8px}#setList{display:flex;flex-direction:column;gap:6px}
+.setitem{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px}.setitem.on{border-color:var(--accent)}
+.setitem .n{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
+#setNew{width:100%}
+.mini{display:inline-block;vertical-align:middle;margin:0;margin-inline-end:6px;flex-shrink:0}
+.teamstat{align-items:center;display:flex;justify-content:space-between;font-weight:800;padding:6px 0}
+</style>
+<link rel="preconnect" href="https://www.gstatic.com">
+<script src="common.js?v=19"></script>
+<script src="theme.js?v=19"></script>
+<style>body.caving #qCard,body.caving #board,body.caving #modeSeg,body.caving .info,body.caving #aiFab,body.caving section.fx{display:none!important}</style>
+<style>#actions .dinfo{background:var(--card,#fbe9cc)!important;color:var(--text,#2a1220)!important;border-inline-start:5px solid var(--accent,#c2502f)!important;font-weight:800;padding:10px 12px}#actions .dinfo *{color:inherit!important}</style>
+<style>#setSheet .body{gap:8px}#setSheet .setg{padding:0 14px;flex-shrink:0}#setSheet .setg>summary{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:900;cursor:pointer;list-style:none}#setSheet .setg>summary::-webkit-details-marker{display:none}#setSheet .setg>summary i{font-style:normal;font-size:1.25rem}#setSheet .setg>summary::after{content:"▾";margin-inline-start:auto;opacity:.6;transition:.2s}#setSheet .setg[open]>summary::after{transform:rotate(180deg)}#setSheet .setg[open]{padding-bottom:12px}#setSheet .setrow{border-top:1px solid var(--line);padding:6px 0}#setSheet .setrow.sub{padding-inline-start:14px}#setSheet .setrow.off{opacity:.4}#setSheet .setg h3{margin:12px 0 8px}#setSheet .setg h3{margin:12px 0 0;padding-bottom:4px;font-size:.85rem;opacity:.75;border-bottom:1px solid var(--line,rgba(0,0,0,.12))}</style>
+<style>body:has(#setSheet:not([hidden])) #aiFab,body:has(#histSheet:not([hidden])) #aiFab,body:has(#roomSheet:not([hidden])) #aiFab{display:none!important}</style>
+<style>#multBtn{direction:ltr}.info #time{margin-inline-start:auto;margin-inline-end:10px}#aiFab.docked{position:static;z-index:auto;width:46px;height:46px;flex-shrink:0;animation:none;filter:none}</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <button id="roomBtn" class="btn pill" data-i="qr"><b id="roomCodeTop">……</b><span id="roomCount" class="muted"></span></button>
+    <button id="qBtn" class="icon-btn" data-i="edit" aria-label="Questions"></button>
+    <button id="histBtn" class="icon-btn" data-i="history" aria-label="History"></button>
+    <button id="setBtn" class="icon-btn" data-i="gear" aria-label="Settings"></button>
+  </div>
+  <div id="netWarn" class="card muted" hidden></div>
+  <div class="info"><span id="roundInfo"></span><span class="time" id="time"></span></div>
+  <div class="seg" id="modeSeg"><button data-mode="buzz">⚡ <span data-t="modeBuzz"></span></button><button data-mode="choice">🔠 <span data-t="modeChoice"></span></button></div>
+  <section class="card q" id="qCard"></section>
+  <section class="board" id="board"></section>
+  <section class="fx">
+    <button class="btn" data-fx="applause" data-i="clap"><span data-t="applause"></span></button>
+    <button class="btn" data-fx="correct" data-i="check"><span data-t="ding"></span></button>
+    <button class="btn" data-fx="wrong" data-i="x"><span data-t="buzzWrong"></span></button>
+    <button class="btn" data-fx="drum" data-i="drum"><span data-t="drum"></span></button>
+  </section>
+</main>
+<div class="dockbar"><div id="actions"></div></div>
+
+<div class="sheet" id="roomSheet" hidden><div>
+  <header><h2 data-t="room"></h2><button class="icon-btn" data-close data-i="x"></button></header>
+  <div class="body">
+    <div class="muted" style="text-align:center" data-t="scan"></div>
+    <div class="qr" id="qr"></div>
+    <div style="text-align:center;font-size:2.4rem;font-weight:900;letter-spacing:8px;direction:ltr;color:var(--accent)" id="roomCode"></div>
+    <button class="btn primary" id="shareJoin" data-i="share"><span data-t="share"></span></button>
+    <div class="card" id="roomTeams"></div>
+    <button class="btn" id="shareScreen" data-i="tv"><span data-t="openScreen"></span></button>
+    <div class="muted" id="linkText" style="direction:ltr;word-break:break-all;text-align:center"></div>
+    <button class="btn" id="newRoom" data-t="newRoom"></button>
+  </div>
+</div></div>
+
+<div class="sheet" id="qSheet" hidden><div>
+  <header><h2 data-t="questions"></h2><button class="icon-btn" data-close data-i="x"></button></header>
+  <div class="body">
+    <div class="seg" id="editSeg"><button data-mode="buzz">⚡ <span data-t="modeBuzz"></span></button><button data-mode="choice">🔠 <span data-t="modeChoice"></span></button></div>
+    <details class="card" id="setsBox">
+      <summary>📁 <span data-t="sets"></span> <span id="setCount"></span></summary>
+      <div class="optrow"><input class="field" id="setName" maxlength="30" dir="auto"><button class="btn primary" id="setSave" data-t="save"></button></div>
+      <div id="setList"></div>
+      <button class="btn" id="setNew" data-t="newSet"></button>
+      <div class="cols"><button class="btn" id="setExport" data-t="exportSets"></button><button class="btn" id="setImport" data-t="importSets"></button></div>
+      <input type="file" id="setFile" accept=".json,application/json" hidden>
+    </details>
+    <div class="card setrow"><span data-t="roundsCount"></span><span class="stepper"><button class="icon-btn" id="roundsMinus">−</button><b id="roundsVal"></b><button class="icon-btn" id="roundsPlus">+</button></span></div>
+    <div id="qList"></div>
+    <button class="btn primary" data-close data-t="done"></button>
+  </div>
+</div></div>
+
+<div class="sheet" id="histSheet" hidden><div>
+  <header><h2 data-t="history"></h2><button class="icon-btn" data-close data-i="x"></button></header>
+  <div class="body" id="histList"></div>
+</div></div>
+
+<div class="sheet" id="setSheet" hidden><div>
+  <header><h2 data-t="settings"></h2><button class="icon-btn" data-close data-i="x"></button></header>
+  <div class="body">
+    <details class="card setg" open><summary><i aria-hidden="true">👥</i><span data-t="teams"></span></summary>
+      <div id="teamList"></div><button class="btn" id="addTeam" data-t="addTeam" style="width:100%"></button>
+    </details>
+    <details class="card setg" open><summary><i aria-hidden="true">⭐</i><span data-t="g_basic"></span></summary>
+      <label class="setrow"><span><span data-t="showQPhones"></span><br><small class="muted" data-t="showQHelp"></small></span><input type="checkbox" data-k="showQ"></label>
+      <label class="setrow"><span data-t="totalRounds"></span><input class="field" type="number" min="0" max="99" data-k="total"></label>
+      <label class="setrow"><span data-t="points"></span><input class="field" type="number" step="0.5" min="0.1" max="1000" data-k="point"></label>
+      <label class="setrow"><span data-t="deduct"></span><input type="checkbox" data-k="deduct"></label>
+      <label class="setrow sub" data-dep="deduct"><span data-t="penalty"></span><input class="field" type="number" step="0.5" min="0" max="1000" data-k="penalty"></label>
+      <label class="setrow"><span data-t="timerOn"></span><input type="checkbox" data-k="timerOn"></label>
+      <label class="setrow sub" data-dep="timerOn"><span data-t="seconds"></span><input class="field" type="number" min="5" max="180" data-k="seconds"></label>
+      <label class="setrow"><span data-t="choiceSec"></span><input class="field" type="number" min="5" max="180" data-k="choiceSeconds"></label>
+      <label class="setrow"><span data-t="sound"></span><input type="checkbox" data-k="sound"></label>
+      <label class="setrow"><span><span data-t="antiCheat"></span><br><small class="muted" data-t="antiHelp"></small></span><input type="checkbox" data-k="anti"></label>
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">🎨</i><span data-t="look"></span></summary>
+
+      <div class="seg" id="langSeg"><button data-l="ar">العربية</button><button data-l="fr">Français</button><button data-l="en">English</button></div>
+      <h3 data-t="themes"></h3><div class="themes" id="themeSeg"></div>
+    
+    </details>
+    <details class="card setg"><summary><i aria-hidden="true">⚙️</i><span data-t="g_adv"></span></summary>
+      <h3 data-t="g_points"></h3>
+      <label class="setrow sub" data-dep="deduct"><span data-t="multPen"></span><input type="checkbox" data-k="multPen"></label>
+      <label class="setrow"><span><span data-t="allowNeg"></span><br><small class="muted" data-t="allowNegHelp"></small></span><input type="checkbox" data-k="allowNeg"></label>
+      <label class="setrow"><span data-t="streakBonus"></span><input class="field" type="number" step="0.5" min="0" max="100" data-k="streakBonus"></label>
+      <label class="setrow sub" data-dep="streakBonus"><span data-t="streakFrom"></span><input class="field" type="number" min="2" max="20" data-k="streakFrom"></label>
+      <h3 data-t="modeBuzz"></h3>
+      <label class="setrow sub" data-dep="timerOn"><span data-t="autoRandom"></span><input type="checkbox" data-k="autoRandom"></label>
+      <label class="setrow"><span><span data-t="early"></span><br><small class="muted" data-t="earlyHelp"></small></span><input type="checkbox" data-k="early"></label>
+      <label class="setrow"><span data-t="stealOn"></span><input type="checkbox" data-k="steal"></label>
+      <label class="setrow sub" data-dep="steal"><span data-t="stealSec"></span><input class="field" type="number" min="3" max="60" data-k="stealSeconds"></label>
+      <h3 data-t="g_match"></h3>
+      <label class="setrow"><span data-t="autoTie"></span><input type="checkbox" data-k="autoTie"></label>
+      <label class="setrow"><span data-t="lastMult"></span><input class="field" type="number" min="1" max="3" data-k="lastMult"></label>
+      <label class="setrow"><span data-t="reveal"></span><input type="checkbox" data-k="reveal"></label>
+      <h3 data-t="g_more"></h3>
+      <label class="setrow sub" data-dep="anti"><span><span data-t="antiBlur"></span><br><small class="muted" data-t="antiBlurHelp"></small></span><input type="checkbox" data-k="antiBlur"></label>
+      <label class="setrow sub" data-dep="sound"><span data-t="volume"></span><input type="range" min="0" max="100" data-k="volume"></label>
+      <label class="setrow"><span data-t="awake"></span><input type="checkbox" data-k="awake"></label>
+    </details>
+    <button class="btn bad" id="reset" data-t="reset"></button>
+  </div>
+</div></div>
+<script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
+<script src="firebase-config.js"></script>
+<script src="net.js?v=19"></script>
+<script src="sounds.js?v=19"></script>
+<script src="humans.js?v=19"></script>
+<script src="moves.js?v=19"></script>
+<script src="fx.js?v=19"></script>
+<script src="qr.js?v=19"></script>
+<script src="extra.js?v=19"></script>
+<script src="dragon.js?v=19"></script>
+<script src="dragon-host.js?v=19"></script>
+<script src="host.js?v=19"></script>
+<script src="ai.js?v=19"></script>
+</body>
+</html>

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>جرس المسابقات</title>
+<link rel="stylesheet" href="app.css?v=19">
+<style>
+html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;gap:10px;padding:10px}
+.scores{display:flex;gap:6px}
+.sc{flex:1;min-width:0;border-radius:14px;background:var(--card);border-bottom:5px solid;padding:6px 4px;text-align:center;font-weight:800;font-size:.75rem}
+.sc span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc b{display:block;font-size:1.4rem;direction:ltr}
+.sc.me{outline:2px solid #fff}
+.scores:has(>.sc:nth-child(7)){display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.scores:has(>.sc:nth-child(7)) .av svg{height:24px}.scores:has(>.sc:nth-child(7)) b{font-size:1rem}
+#status{text-align:center;font-size:.8rem;font-weight:800;color:var(--muted)}#status.bad{color:#ff9aae}
+#q{text-align:center;font-weight:900;font-size:1.15rem;max-height:26dvh;overflow-y:auto;white-space:pre-wrap}
+#buzz{flex:1;min-height:0;border-radius:40px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;box-shadow:inset 0 -12px 0 rgba(0,0,0,.25),0 14px 36px rgba(0,0,0,.4)}
+#buzz:disabled{opacity:.45}#buzz.win{opacity:1;box-shadow:0 0 0 6px #fff inset,0 0 50px rgba(255,255,255,.4)}
+#main{font-size:2.5rem;font-weight:900;line-height:1.25}#sub{font-size:1.05rem;font-weight:800}
+#setup{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#setup h1{text-align:center;font-size:1.4rem}
+#setup .field{text-align:center;font-weight:900;font-size:1.15rem;user-select:text;-webkit-user-select:text;flex-shrink:0}
+.tabs{display:flex;gap:4px;flex-shrink:0;overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;padding:8px 9px;border-radius:12px;font-weight:800;font-size:.8rem;background:var(--panel);color:var(--title);white-space:nowrap}
+.myteams{display:flex;gap:6px;overflow-x:auto;flex-shrink:0;align-items:center;scrollbar-width:none}.myteams:empty{display:none}.myteams small{color:var(--title);font-weight:800;white-space:nowrap}.myteams button{display:flex;align-items:center;gap:4px;flex-shrink:0;padding:3px 10px;border-radius:12px;background:var(--panel);color:var(--title);font-weight:800;border:2px solid var(--line)}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex-shrink:0}.kinds button{padding:9px 4px;border-radius:12px;font-weight:900;background:var(--panel);color:var(--title);border:2px solid var(--line)}.kinds button.on{background:var(--prim);color:var(--primtx);border-color:transparent}
+@media(max-height:700px){#setup h1{display:none}#preview svg{width:104px;height:124px}}
+.tabs button.on{background:var(--prim);color:var(--primtx)}
+.grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;background:var(--panel);border-radius:18px;padding:8px}
+.grid button{border-radius:14px;border:3px solid transparent;padding:2px}.grid button.on{border-color:var(--accent);background:rgba(0,0,0,.08)}
+.grid svg{max-width:100%;height:auto}
+#readyBtn{flex-shrink:0}
+#edit{font-weight:800;color:var(--muted);text-decoration:underline;font-size:.8rem}
+.sc .av svg{height:40px;width:auto}
+#change{font-weight:800;color:var(--muted);text-decoration:underline;font-size:.8rem}
+#opts{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+#opts button{flex:1;min-height:0;border-radius:22px;color:#fff;display:flex;align-items:center;gap:14px;padding:8px 16px;font-weight:900;font-size:1.25rem;text-align:start}
+#opts button i{font-style:normal;width:44px;height:44px;border-radius:14px;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#opts button:disabled{opacity:.35}#opts button.sel,#opts button.good{opacity:1;box-shadow:0 0 0 5px #fff inset}
+#opts button.bad{opacity:1;filter:grayscale(.6)}
+#msg{text-align:center;font-weight:900;font-size:1.2rem}
+#wager{flex:1;min-height:0;overflow-y:auto}
+#picker{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;justify-content:safe center}
+#picker:has(>button:nth-of-type(7)){display:grid;grid-template-columns:1fr 1fr;align-content:start}#picker:has(>button:nth-of-type(7)) h1{grid-column:1/-1}
+#picker h1{text-align:center;font-size:1.5rem}
+#picker button{flex-shrink:0;min-height:72px;border-radius:22px;color:#fff;font-weight:900;font-size:1.3rem}
+</style>
+<link rel="preconnect" href="https://www.gstatic.com">
+<script src="common.js?v=19"></script>
+<script src="theme.js?v=19"></script>
+<style>#buzz:disabled #main,#buzz:disabled #sub{text-shadow:0 0 6px #000,0 2px 8px #000}#edit,#change{background:var(--card)!important;color:var(--text)!important;border-radius:99px;padding:5px 18px;align-self:center}#edit[hidden]{display:none}</style>
+</head>
+<body>
+  <div class="scores" id="scores"></div>
+  <div id="status"></div>
+  <div id="q"></div>
+  <div id="picker" hidden></div>
+  <button id="buzz" type="button" disabled hidden><span id="main"></span><span id="sub"></span></button>
+  <div id="opts" hidden></div>
+  <div id="wager" class="xbox" hidden></div>
+  <div id="dragonBox" hidden></div>
+  <div id="setup" hidden></div>
+  <button id="edit" hidden></button>
+  <button id="change" hidden></button>
+<script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
+<script src="firebase-config.js"></script>
+<script src="net.js?v=19"></script>
+<script src="sounds.js?v=19"></script>
+<script src="humans.js?v=19"></script>
+<script src="moves.js?v=19"></script>
+<script src="fx.js?v=19"></script>
+<script src="qr.js?v=19"></script>
+<script src="extra.js?v=19"></script>
+<script src="dragon.js?v=19"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = C.$;
+  const params = new URLSearchParams(location.search);
+  const room = params.get('room') || '';
+  let team = Number(params.get('team')) || 0;
+  let myId = '';
+  try { myId = sessionStorage.getItem('pid') || ''; if (!team) team = Number(sessionStorage.getItem('team-' + room)) || 0; } catch (e) {}
+  if (!myId) { myId = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('pid', myId); } catch (e) {} }
+  const btn = $('buzz');
+  let view = null, players = {}, hostOnline = false, joined = false, joining = false;
+  let choice = null, choiceKey = '';
+  try { choice = JSON.parse(sessionStorage.getItem('choice-' + room) || 'null'); } catch (e) {}
+  let profiles = null, draft = null, tab = 'a', setupKey = '', lastFx = null, flagged = '';
+  let goId = null, goPerf = 0, sentId = null, earlyId = null, armTimer = null, buzzedKey = '';
+
+  const save = () => { try { sessionStorage.setItem('team-' + room, team); } catch (e) {} };
+  function claim() {
+    if (joining || !team || !Net.connected) return;
+    joining = true;
+    const mine = team;
+    const ref = Net.room(room, 'players/' + mine);
+    ref.transaction((cur) => {
+      if (cur && cur.online && cur.id !== myId) return;
+      return { id: myId, online: true };
+    }, (err, ok) => {
+      joining = false;
+      if (err) { Net.denied(); return; }
+      if (mine !== team) return;
+      if (ok) { joined = true; save(); ref.onDisconnect().set({ id: myId, online: false }); }
+      else { joined = false; team = 0; C.toast(C.t('busy')); }
+      render();
+    }, false);
+  }
+  function leave() {
+    if (team) {
+      const ref = Net.room(room, 'players/' + team);
+      ref.onDisconnect().cancel();
+      ref.set({ id: myId, online: false }).catch(() => {});
+    }
+    team = 0; joined = false; save();
+    render();
+  }
+
+  // شاشة تجهيز الفريق: الاسم والأفاتار يختارهما الفريق
+  function openSetup() {
+    const me = C.teamList(view).find((d) => d.n === team);
+    const p = (profiles && profiles[team]) || {};
+    draft = { name: p.name || (me ? me.name : ''), av: Fx.clean(p.av || (me && me.av), team) };
+    tab = 'a'; setupKey = '';
+    render();
+  }
+  let gridTop = 0, lastTab = '', restored = '';
+  // الفرق المحفوظة على هذا الهاتف: الاسم والشخصية، الأحدث أولاً
+  const MY = 'buzzer_myteams';
+  function myTeams() {
+    try { const a = JSON.parse(localStorage.getItem(MY)); return Array.isArray(a) ? a.filter((x) => x && x.name && x.av) : []; } catch (e) { return []; }
+  }
+  function keepTeam(name, av) {
+    try { localStorage.setItem(MY, JSON.stringify([{ name, av }].concat(myTeams().filter((x) => x.name !== name)).slice(0, 8))); } catch (e) {}
+  }
+  function sendProfile(value) {
+    Net.room(room, 'profiles/' + team).set(value).catch(Net.denied);
+    profiles = Object.assign({}, profiles); profiles[team] = value;
+  }
+  // عند العودة تُستعاد الفرقة المحفوظة مباشرة دون إعادة كتابة، ما لم يكن اسمها مستعملاً عند فريق آخر
+  function restore() {
+    const mine = myTeams()[0];
+    if (!mine || restored === room + '/' + team) return false;
+    restored = room + '/' + team;
+    if (Object.keys(profiles).some((n) => Number(n) !== team && profiles[n] && profiles[n].name === mine.name && profiles[n].by !== myId)) return false;
+    sendProfile({ name: String(mine.name).slice(0, 22), av: Fx.clean(mine.av, team), by: myId });
+    C.toast(C.t('welcomeBack') + ' ' + mine.name);
+    return true;
+  }
+  function renderSetup() {
+    const box = $('setup');
+    box.hidden = !draft;
+    if (!draft) return false;
+    const kind = draft.av.k || 'a', parts = Fx.partsFor(draft.av.k), hj = String(draft.av.hr || '').startsWith('hijab');
+    // تبويبات لا معنى لها مع الاختيار الحالي تُخفى
+    const tabList = (kind === 'a' ? [] : ['pre']).concat(Object.keys(parts)).filter((k) => !(k === 'hj' && !hj) && !((k === 'hc' || k === 'er') && kind === 'f' && hj));
+    if (!tabList.includes(tab)) tab = tabList[0];
+    const key = [tab, JSON.stringify(draft.av), C.lang].join('#');
+    if (key === setupKey) return true;
+    setupKey = key;
+    const tabLeft = box.querySelector('.tabs') ? box.querySelector('.tabs').scrollLeft : 0;
+    box.textContent = '';
+    const pic = C.el('div', 'av'); pic.id = 'preview'; pic.innerHTML = Fx.svg(draft.av, kind === 'a' ? 'happy' : 'idle', 150, team);
+    const name = C.el('input', 'field'); name.id = 'tname'; name.maxLength = 22; name.value = draft.name; name.placeholder = C.t('teamName'); name.dir = 'auto';
+    name.addEventListener('input', () => { draft.name = name.value; });
+    const kinds = C.el('div', 'kinds');
+    ['a', 'm', 'f'].forEach((k) => {
+      const b = C.el('button', k === kind ? 'on' : '', C.t('kind_' + k)); b.type = 'button'; b.dataset.kind = k;
+      b.addEventListener('click', () => {
+        if (k === kind) return;
+        draft.saved = draft.saved || {}; draft.saved[kind] = draft.av;
+        draft.av = draft.saved[k] || (k === 'a' ? Fx.def(team) : Fx.clean({ k }, team));
+        tab = k === 'a' ? 'a' : 'pre'; renderSetup();
+      });
+      kinds.appendChild(b);
+    });
+    const tabs = C.el('div', 'tabs');
+    tabList.forEach((k) => {
+      const b = C.el('button', k === tab ? 'on' : '', C.t('tab_' + k)); b.type = 'button'; b.dataset.tab = k;
+      b.addEventListener('click', () => { tab = k; renderSetup(); });
+      tabs.appendChild(b);
+    });
+    const grid = C.el('div', 'grid'), keep = kind + tab === lastTab ? gridTop : 0;
+    lastTab = kind + tab;
+    grid.addEventListener('scroll', () => { gridTop = grid.scrollTop; });
+    if (tab === 'pre') {
+      const now = JSON.stringify(draft.av);
+      Human.presets(kind).forEach((av, i) => {
+        const b = C.el('button', JSON.stringify(av) === now ? 'on' : ''); b.type = 'button'; b.dataset.pre = i;
+        b.innerHTML = Fx.svg(av, 'idle', 70, team);
+        b.addEventListener('click', () => { draft.av = Object.assign({}, av); renderSetup(); });
+        grid.appendChild(b);
+      });
+    } else {
+    parts[tab].forEach((v) => {
+      const av = Object.assign({}, draft.av); av[tab] = v;
+      const b = C.el('button', draft.av[tab] === v ? 'on' : ''); b.type = 'button'; b.dataset.part = v;
+      b.innerHTML = Fx.svg(av, 'idle', 70, team);
+      b.addEventListener('click', () => { draft.av = av; renderSetup(); });
+      grid.appendChild(b);
+    });
+    }
+    const mine = C.el('div', 'myteams');
+    const list = myTeams();
+    if (list.length) mine.appendChild(C.el('small', '', C.t('savedTeams')));
+    list.forEach((x, i) => {
+      const b = C.el('button'); b.type = 'button'; b.dataset.mine = i;
+      b.innerHTML = Fx.svg(Fx.clean(x.av, team), 'idle', 30, team);
+      const n = C.el('span', '', x.name); n.dir = 'auto'; b.appendChild(n);
+      b.addEventListener('click', () => { draft.name = x.name; draft.av = Fx.clean(x.av, team); tab = draft.av.k ? 'pre' : 'a'; setupKey = ''; renderSetup(); });
+      mine.appendChild(b);
+    });
+    const ok = C.el('button', 'btn primary', C.t('ready')); ok.id = 'readyBtn';
+    ok.addEventListener('click', () => {
+      const me = C.teamList(view).find((d) => d.n === team);
+      const value = { name: draft.name.trim().slice(0, 22) || (me ? me.name : C.t('team') + ' ' + team), av: draft.av, by: myId };
+      sendProfile(value); keepTeam(value.name, value.av);
+      restored = room + '/' + team;
+      draft = null; C.audio(); render();
+    });
+    box.append(C.el('h1', '', C.t('setupTitle')), pic, name, mine, kinds, tabs, grid, ok);
+    grid.scrollTop = keep; tabs.scrollLeft = tabLeft;
+    return true;
+  }
+  // الخروج من الصفحة أثناء الجولة
+  function left() {
+    if (!view || !view.anti || !team || !joined || !Net.connected) return;
+    const live = (view.phase === 'dragon' && view.dragon && view.dragon.phase === 'ask' && view.dragon.inside && view.dragon.inside[team]) || view.phase === 'armed' || view.phase === 'go' || (view.phase === 'wager' && view.wager && view.wager.stage === 'question') || (view.phase === 'answer' && view.turnTeam === team);
+    if (!live || flagged === view.goId) return;
+    flagged = view.goId;
+    Net.room(room, 'flags/' + view.goId + '/' + team).set(true).catch(Net.denied);
+    render();
+  }
+  // blur يحدث أيضاً عند سحب شريط الإشعارات، لذلك يمكن للحَكَم تعطيله
+  window.addEventListener('blur', () => { if (view && view.antiBlur !== false) left(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') left(); });
+  document.addEventListener('contextmenu', (e) => { if (view && view.anti) e.preventDefault(); });
+
+  // حركة الفوز أو الخسارة على هاتف الفريق
+  function playFx() {
+    Fx.mute(view && view.quiet);
+    if (!view) return;
+    const e = view.fx;
+    const me = C.teamList(view).find((d) => d.n === team);
+    if (lastFx === null) lastFx = e ? e.id : '';
+    else if (e && e.id !== lastFx && me) {
+      lastFx = e.id;
+      const has = (list) => !!list && Object.values(list).includes(team);
+      const champ = view.phase === 'champion';
+      const move = e.moods && e.moods[team], p = e.place && e.place[team];
+      const after = p ? () => Fx.play('place', { me, rank: p.rank, was: p.was, move: p.move }, { duration: 3.4 }) : null;
+      if (e.kind === 'start') Fx.play('start', { me, move }, { duration: 3.8 });
+      else if (!champ && has(e.winners)) { Fx.play('win', { me, pts: e.pts, move }, { duration: 3.6, next: after }); if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 160]); }
+      else if (!champ && has(e.losers)) Fx.play('lose', { me, move, none: view.picks && view.picks[team] === undefined && view.mode === 'choice', left: !!flagged && flagged === goId }, { duration: 3.2, next: after });
+      else if (!champ && after) after();
+    }
+    if (view.phase === 'champion' && me) {
+      if (Fx.kind() !== 'champwin' && !champShown) {
+        champShown = true;
+        const won = !!(view.winners && view.winners[team]);
+        const names = C.teamList(view).filter((d) => view.winners && view.winners[d.n]).map((d) => d.name).join(' · ');
+        Fx.play(won ? 'win' : 'lose', { me, champion: won ? true : names, move: e && e.end && e.end[team] }, { duration: 8 });
+      }
+    } else champShown = false;
+    if (view.phase === 'armed' || view.phase === 'go') Fx.stop();
+  }
+  let champShown = false;
+
+  // بعد التتويج يراجع كل فريق أجوبته
+  function renderReviewButton(list) {
+    let b = $('myReview');
+    const on = !!(view && view.phase === 'champion' && view.review && team);
+    if (!on) { if (b) b.hidden = true; Extra.closeSheet(); return; }
+    if (!b) {
+      b = C.el('button', 'xbtn go'); b.id = 'myReview';
+      b.addEventListener('click', () => Extra.openReview(Object.values(view.review), C.teamList(view), { me: team }));
+      $('change').before(b);
+    }
+    b.textContent = Extra.T('myReview'); b.hidden = false;
+  }
+  function show(main, sub, enabled, win) {
+    $('main').textContent = main; $('sub').textContent = sub || '';
+    btn.disabled = !enabled; btn.classList.toggle('win', !!win);
+  }
+
+  // أزرار طور «اختر الجواب»
+  function renderChoice(problem) {
+    const options = view && view.options;
+    const playing = options && view.phase === 'go' && goPerf && !(view.locked && view.locked[team]);
+    const right = options && view.correct ? Object.values(view.correct) : [];
+    const result = right.length > 0;
+    const on = !!(team && joined && !problem && (playing || result));
+    $('opts').hidden = !on;
+    if (!on) { choiceKey = ''; return false; }
+    btn.hidden = true;
+    const mine = result ? (view.picks && view.picks[team] !== undefined && view.picks[team] !== null ? view.picks[team] : -1) : (choice && choice.go === view.goId ? choice.c : -1);
+    const key = [view.goId, right, mine, options.join('|'), C.lang, view.showQ].join('#');
+    if (key === choiceKey) return true;
+    choiceKey = key;
+    const box = $('opts');
+    box.textContent = '';
+    const msg = C.el('div', null, result ? C.t(right.includes(mine) ? 'youRight' : mine < 0 ? 'youNone' : 'youWrong') : mine >= 0 ? C.t('picked') : '');
+    msg.id = 'msg';
+    box.appendChild(msg);
+    const letters = C.letters();
+    options.forEach((text, k) => {
+      const b = C.el('button', 'o' + k + (result ? (right.includes(k) ? ' good' : k === mine ? ' bad' : '') : k === mine ? ' sel' : ''));
+      b.dataset.k = k;
+      const s = C.el('span', '', !view.showQ && !result ? '' : text); s.dir = 'auto';
+      b.append(C.el('i', '', right.includes(k) ? '✓' : letters[k]), s);
+      b.disabled = result || mine >= 0;
+      b.addEventListener('click', () => {
+        if (!Net.connected || (choice && choice.go === view.goId)) return;
+        choice = { go: view.goId, c: k };
+        try { sessionStorage.setItem('choice-' + room, JSON.stringify(choice)); } catch (e) {}
+        C.audio();
+        Net.room(room, 'answers/' + view.goId + '/' + team).set({ c: k, r: Math.round(performance.now() - goPerf) / 1000 }).catch(Net.denied);
+        if (navigator.vibrate) navigator.vibrate(30);
+        render();
+      });
+      box.appendChild(b);
+    });
+    return true;
+  }
+
+  function render() {
+    C.setLang((view && view.lang) || C.lang);
+    Theme.apply((view && view.theme) || Theme.saved());
+    const list = C.teamList(view);
+    const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
+    $('status').textContent = problem || (C.t('room') + ' ' + room + (C.audioReady() ? '' : ' · ' + C.t('tapSound')));
+    $('status').className = problem ? 'bad' : '';
+    const sc = $('scores');
+    sc.textContent = '';
+    list.forEach((d) => {
+      const el = C.el('div', 'sc' + (d.n === team ? ' me' : ''));
+      el.style.borderColor = d.color;
+      const pic = C.el('div', 'av'); pic.innerHTML = Fx.svg(d.av, 'idle', 36, d.n);
+      el.append(pic, C.el('span', '', d.name), C.el('b', '', d.score));
+      sc.appendChild(el);
+    });
+    const me = list.find((d) => d.n === team);
+    if (team && view && !me) { leave(); return; }
+    if (Dragon.player($('dragonBox'), view, joined ? team : 0, room, list)) { draft = null; renderSetup(); Fx.stop(); Extra.closeSheet(); return; }
+
+    const picking = !team;
+    $('picker').hidden = !picking;
+    btn.hidden = picking;
+    if (picking) $('opts').hidden = true;
+    $('change').hidden = picking;
+    $('change').textContent = C.t('changeTeam');
+    $('edit').textContent = C.t('editTeam');
+    $('edit').hidden = picking || !view || view.phase !== 'idle';
+    // أول دخول للفريق، أو دخول هاتف جديد
+    if (!picking && joined && view && profiles && !draft && view.phase === 'idle' && !(profiles[team] && profiles[team].by === myId)) { if (restore()) render(); else openSetup(); return; }
+    if (picking || (view && view.phase !== 'idle')) draft = null;
+    if (renderSetup()) { $('buzz').hidden = true; $('opts').hidden = true; $('q').textContent = ''; $('edit').hidden = true; $('scores').hidden = true; $('wager').hidden = true; playFx(); return; }
+    $('scores').hidden = false;
+    if (picking) {
+      const p = $('picker');
+      p.textContent = '';
+      p.appendChild(C.el('h1', '', list.length ? C.t('pickTeam') : C.t('waitSub')));
+      list.forEach((d) => {
+        const busy = players[d.n] && players[d.n].online && players[d.n].id !== myId;
+        const b = C.el('button', '', d.name + (busy ? ' · ' + C.t('busy') : ''));
+        b.style.background = d.color;
+        b.disabled = !!busy || !Net.connected;
+        b.dataset.team = d.n;
+        b.addEventListener('click', () => { team = d.n; C.audio(); claim(); render(); });
+        p.appendChild(b);
+      });
+      $('q').textContent = '';
+      $('wager').hidden = true;
+      return;
+    }
+    btn.style.backgroundColor = me ? me.color : '#475569';
+    const hide = view && !view.showQ && view.question;
+    $('q').textContent = view ? (hide ? C.t('seeScreen') : (view.question || '') + (view.answerText && !view.options ? '\n✅ ' + view.answerText : '')) : '';
+    $('q').dir = 'auto';
+    playFx();
+    if (view && view.phase === 'wager') Fx.stop();
+    const betting = joined && !problem && Extra.playerWager($('wager'), view, team, room);
+    if (!betting) $('wager').hidden = true;
+    renderReviewButton(list);
+    if (betting) { btn.hidden = true; $('opts').hidden = true; $('q').textContent = ''; return; }
+    btn.hidden = false;
+    if (renderChoice(problem)) return;
+    if (problem || !joined || !view) { show(C.t('wait'), problem, false); return; }
+
+    const round = view.round || '';
+    const locked = !!(view.locked && view.locked[team]);
+    const left = (end) => (end ? Math.max(0, Math.ceil((end - Net.now()) / 1000)) : '');
+    if (view.phase === 'armed' || view.phase === 'go') {
+      if (view.goId !== goId) {
+        goId = view.goId; goPerf = 0; clearTimeout(armTimer);
+        armTimer = setTimeout(() => {
+          // من يدخل متأخراً يُحسب زمنه من بداية الجولة
+          const late = Net.now() - view.startAt;
+          goPerf = performance.now() - (late > 1500 ? late : 0);
+          render();
+        }, Math.max(0, view.startAt - Net.now()));
+      }
+      if (view.mode === 'choice') show(locked ? '🚫' : C.t('getReady'), locked ? C.t('lockedOut') : round, false);
+      else if (locked || earlyId === goId) show('🚫', C.t('lockedOut'), false);
+      else if (sentId === goId) show(C.t('sent'), round, false);
+      else if (goPerf) show(C.t('go'), view.turn === 'steal' ? C.t('steal') : round, true);
+      else show(C.t('getReady'), view.early ? C.t('dontPress') : round, !!view.early);
+    } else if (view.phase === 'answer') {
+      const mine = view.turnTeam === team;
+      const who = list.find((d) => d.n === view.turnTeam);
+      const title = view.turn === 'normal' ? C.t('youFirst') : C.t('yourTurn');
+      const time = view.turnEndsAt ? ' · ' + left(view.turnEndsAt) : '';
+      if (mine) show(title, (view.turn === 'normal' ? view.elapsed + ' ' + C.t('sec') : round) + time, false, true);
+      else show(who ? who.name : '', (view.turn === 'normal' ? C.t('first') : C.t('isAnswering')) + time, false);
+      const key = view.goId + view.turn + view.turnTeam;
+      if (mine && buzzedKey !== key) { buzzedKey = key; if (navigator.vibrate) navigator.vibrate([80, 40, 80]); }
+    } else if (view.phase === 'champion') {
+      const won = !!(view.winners && view.winners[team]);
+      show(won ? '🏆' : '👏', C.t('champion') + ': ' + list.filter((d) => view.winners && view.winners[d.n]).map((d) => d.name).join(' · '), false, won);
+    } else {
+      show(C.t('wait'), C.t('waitSub') + ' · ' + round, false);
+    }
+  }
+
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    C.audio();
+    if (btn.disabled || !Net.connected) return;
+    if (!goPerf) {
+      // ضغطة مبكرة
+      if (view.phase !== 'armed' && view.phase !== 'go') return;
+      earlyId = goId;
+      Net.room(room, 'early/' + view.goId + '/' + team).set(true).catch(Net.denied);
+    } else {
+      if (sentId === goId) return;
+      sentId = goId;
+      Net.room(room, 'buzz/' + goId + '/' + team).set({ r: Math.round(performance.now() - goPerf) / 1000 }).catch(Net.denied);
+    }
+    if (navigator.vibrate) navigator.vibrate(30);
+    render();
+  });
+  $('change').addEventListener('click', leave);
+  $('edit').addEventListener('click', openSetup);
+  document.addEventListener('pointerup', () => { const was = C.audioReady(); C.audio(); C.awake(); if (!was) setTimeout(render, 200); });
+
+  Net.onStatus(render);
+  if (room.length === 6) Net.load(() => {
+    if (!Net.init()) return;
+    let was = false;
+    Net.onStatus(() => {
+      if (Net.connected && !was) claim();
+      if (!Net.connected) joined = false;
+      was = Net.connected;
+    });
+    C.listenSfx(room);
+    Net.room(room, 'view').on('value', (s) => { view = s.val(); render(); }, Net.denied);
+    Net.room(room, 'profiles').on('value', (s) => { profiles = s.val() || {}; render(); }, Net.denied);
+    Net.room(room, 'host/online').on('value', (s) => { hostOnline = s.val() === true; render(); }, Net.denied);
+    Net.room(room, 'players').on('value', (s) => {
+      players = s.val() || {};
+      if (team && Net.connected) {
+        const c = players[team];
+        if (!c || !c.online) claim();
+        else joined = c.id === myId;
+        if (c && c.online && c.id !== myId) { team = 0; save(); C.toast(C.t('busy')); }
+      }
+      render();
+    }, Net.denied);
+    setInterval(() => { if (view && view.turnEndsAt && view.phase === 'answer') render(); }, 300);
+  });
+})();
+</script>
+</body>
+</html>
