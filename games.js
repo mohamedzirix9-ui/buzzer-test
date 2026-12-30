@@ -135,18 +135,36 @@
     return v;
   }
   function button(label, cls, fn) { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  const load = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : +v; } catch (e) { return def; } };
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  // زر اختيار يدور بين الخيارات: الملعب مشترك، والسيارة لكل لاعب
+  function chooser(cls, label, names, value, onPick) {
+    const b = button('', 'opt ' + cls, () => { let v = value() + 1; if (v >= names.length) v = cls === 'map' ? -1 : 0; onPick(v); SFX.tap(); });
+    b.paint = () => { const v = value(); b.textContent = tr(label) + ': ' + (v < 0 ? tr(['عشوائي', 'au hasard', 'random']) : tr(names[v])); };
+    b.paint(); return b;
+  }
+  function choices(g, z, me) {
+    const d = g.def;
+    if (d.maps) z.append(chooser('map', ['الملعب', 'Terrain', 'Map'], d.maps, () => Math.min(load('games_map_' + d.id, -1), d.maps.length - 1), (v) => { save('games_map_' + d.id, v); arena.querySelectorAll('.opt.map').forEach((n) => n.paint()); }));
+    if (d.cars) z.append(chooser('car', ['سيارتك', 'Voiture', 'Your car'], d.cars, () => Math.max(0, load('games_car' + me, me)) % d.cars.length, (v) => { save('games_car' + me, v); arena.querySelectorAll('.opt.car').forEach((n) => n.paint()); }));
+  }
   function intro(g) {
     arena.textContent = '';
     const d = g.def;
-    const v = veil((z) => {
+    const v = veil((z, me) => {
       z.append(art(Art.cover(d.id), 'cover'), el('h2', '', tr(d.name)), el('p', '', tr(d.help)), el('p', '', t('first') + ' ' + d.goal),
         button(t('ready'), 'go', () => { v.remove(); SFX.tap(); C.awake(); opening(g, () => d.start(g, layout(d.layout))); }),
         button(t('back'), '', quit));
+      const extra = document.createDocumentFragment(); choices(g, extra, me); z.insertBefore(extra, z.querySelector('.btn.go'));
     });
+    if (d.maps) v.classList.add('many');
   }
   // قبل اللعب: قرعة لمن يبدأ في ألعاب الأدوار، وعدّ تنازلي في غيرها
   function opening(g, go) {
     g.first = rnd(2);
+    const d = g.def;
+    if (d.maps) { const m = load('games_map_' + d.id, -1); g.map = m >= 0 && m < d.maps.length ? m : rnd(d.maps.length); }
+    if (d.cars) g.cars = [0, 1].map((i) => Math.max(0, load('games_car' + i, i)) % d.cars.length);
     const roll = !!g.def.turns;
     const v = veil((z, me) => z.append(face(me, 'happy', 'big2 mine'), el('h2', 'count', roll ? t('draw2') : '3'), face(1 - me, 'idle', 'big2 theirs')));
     v.classList.add('open', roll ? 'roll' : 'cd');
@@ -435,15 +453,31 @@
     c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, H / 2 - 1, W, 2);
   }
 
+  // ---------- بينغ بونغ ----------
+  // bumps: [x, y, نصف قطر] نسباً. move: حاجزان متحركان في الوسط
+  const COURTS = [
+    { name: ['الكلاسيكي', 'Classique', 'Classic'], bg: '#2d2a5e', line: 'rgba(255,255,255,.3)', ball: '#ffd23f', bumps: [] },
+    { name: ['التنس', 'Tennis', 'Tennis'], bg: '#3f9a4d', line: '#fff', ball: '#e8ff4a', bumps: [], net: true },
+    { name: ['النيون', 'Néon', 'Neon'], bg: '#120b2e', line: '#2fe0ff', ball: '#ff4fd8', bumps: [[.25, .5, .055], [.75, .5, .055]] },
+    { name: ['الشاطئ', 'Plage', 'Beach'], bg: '#f4d58d', line: '#fff', ball: '#ff5263', bumps: [[.5, .5, .09]] },
+    { name: ['الفضاء', 'Espace', 'Space'], bg: '#1c1440', line: 'rgba(201,167,255,.6)', ball: '#c9a7ff', bumps: [[.2, .38, .045], [.8, .38, .045], [.2, .62, .045], [.8, .62, .045]], stars: true },
+    { name: ['الحواجز المتحركة', 'Blocs mobiles', 'Moving blocks'], bg: '#5a2d6e', line: 'rgba(255,255,255,.35)', ball: '#5fe0c8', bumps: [], move: true },
+    { name: ['الثلج', 'Glace', 'Ice'], bg: '#bfe6fa', line: '#4f8ff7', ball: '#ff8a2a', bumps: [], fast: 1.3 }
+  ];
   function pong(g) {
+    const A = COURTS[g.map || 0];
     const f = field(g), { c, W, H, target } = f, pw = W * .28, R = 11, faces = [sprite(0), sprite(1)];
     const pad = [{ x: W / 2, y: H - 40 }, { x: W / 2, y: 40 }];
-    let ball = null, busy = false;
+    const bumps = A.bumps.map(([x, y, r]) => [W * x, H * y, W * r]);
+    let ball = null, busy = false, t = 0;
+    const blocks = () => (A.move ? [{ x: W / 2 + Math.sin(t) * W * .3, y: H * .4 }, { x: W / 2 - Math.sin(t) * W * .3, y: H * .6 }] : []);
     function serve(to) {
       busy = false;
-      ball = { x: W / 2, y: H / 2, vx: (Math.random() - .5) * W * .7, vy: (to ? -1 : 1) * H * .38, wait: .8 };
+      const off = A.bumps.length || A.move ? (to ? -1 : 1) * H * .2 : 0;
+      ball = { x: W / 2, y: H / 2 - off, vx: (Math.random() - .5) * W * .7, vy: (to ? -1 : 1) * H * .36 * (A.fast || 1), wait: .8 };
     }
     g.loop((dt) => {
+      t += dt * .9;
       pad.forEach((p, i) => { if (target[i] && !g.paused) p.x = Math.max(pw / 2, Math.min(W - pw / 2, target[i].x)); });
       if (ball && dt) {
         if (ball.wait > 0) ball.wait -= dt;
@@ -451,6 +485,18 @@
           const py = ball.y;
           ball.x += ball.vx * dt; ball.y += ball.vy * dt;
           if (ball.x < R || ball.x > W - R) { ball.x = Math.max(R, Math.min(W - R, ball.x)); ball.vx *= -1; SFX.hit(); }
+          bumps.forEach(([x, y, r]) => {
+            const dx = ball.x - x, dy = ball.y - y, d = Math.hypot(dx, dy) || 1;
+            if (d >= r + R) return;
+            const nx = dx / d, ny = dy / d, v = ball.vx * nx + ball.vy * ny;
+            ball.x = x + nx * (r + R); ball.y = y + ny * (r + R);
+            if (v < 0) { ball.vx -= 2 * v * nx; ball.vy -= 2 * v * ny; SFX.hit(); }
+          });
+          blocks().forEach((b) => {
+            if (Math.abs(ball.x - b.x) < 42 + R && Math.abs(ball.y - b.y) < 9 + R) { const dir = py < b.y ? -1 : 1; ball.y = b.y + dir * (9 + R); ball.vy = dir * Math.abs(ball.vy); SFX.hit(); }
+          });
+          // لا تبقى الكرة تتحرك أفقياً إلى ما لا نهاية
+          if (Math.abs(ball.vy) < H * .2) ball.vy = (ball.vy < 0 ? -1 : 1) * H * .2;
           pad.forEach((p, i) => {
             const edge = p.y + (i ? 7 + R : -7 - R), crossed = i ? py >= edge && ball.y <= edge && ball.vy < 0 : py <= edge && ball.y >= edge && ball.vy > 0;
             if (crossed && Math.abs(ball.x - p.x) <= pw / 2 + R) {
@@ -465,23 +511,68 @@
           }
         }
       }
-      court(f);
+      c.fillStyle = A.bg; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,77,94,.16)'; c.fillRect(0, 0, W, H / 2);
+      c.fillStyle = 'rgba(47,155,255,.16)'; c.fillRect(0, H / 2, W, H / 2);
+      if (A.stars) for (let k = 0; k < 60; k++) circle(c, (k * 137 + 9) % W, (k * 211 + 13) % H, 1 + (k % 3) * .6, '#fff');
+      c.strokeStyle = A.line; c.lineWidth = 4; c.strokeRect(6, 6, W - 12, H - 12);
+      if (A.net) { c.fillStyle = 'rgba(255,255,255,.85)'; for (let x = 0; x < W; x += 14) c.fillRect(x, H / 2 - 7, 3, 14); }
+      c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
+      bumps.forEach(([x, y, r]) => { disc(c, x, y, r, A.ball); disc(c, x, y, r * .55, '#fffaf2'); });
+      blocks().forEach((b) => { c.fillStyle = '#ffd23f'; c.strokeStyle = ink; c.lineWidth = 3.5; c.beginPath(); c.roundRect(b.x - 42, b.y - 9, 84, 18, 6); c.fill(); c.stroke(); });
       pad.forEach((p, i) => { c.fillStyle = col(i); c.strokeStyle = ink; c.lineWidth = 3.5; c.beginPath(); c.roundRect(p.x - pw / 2, p.y - 9, pw, 18, 9); c.fill(); c.stroke(); });
       pad.forEach((p, i) => { if (faces[i].complete) c.drawImage(faces[i], p.x - 19, p.y - (i ? 36 : 2), 38, 38); });
-      if (ball) disc(c, ball.x, ball.y, R, '#ffd23f');
+      if (ball) disc(c, ball.x, ball.y, R, A.ball);
     });
     serve(rnd(2));
   }
 
+  // ---------- هوكي الطاولة ----------
+  const TABLES = [
+    { name: ['الكلاسيكية', 'Classique', 'Classic'], out: '#3a2d6e', rim: '#c98f55', ice: '#eafaff', mid: '#ff8fa3', ring: '#7fd0ee', puck: 'disc', mallet: 'ring', goal: .46, drag: .995 },
+    { name: ['النيون', 'Néon', 'Neon'], out: '#05030f', rim: '#ff4fd8', ice: '#1a1140', mid: '#2fe0ff', ring: '#ff4fd8', puck: 'hex', mallet: 'glow', goal: .42, drag: .997 },
+    { name: ['الملعب', 'Stade', 'Stadium'], out: '#1f4a2c', rim: '#fffaf2', ice: '#4cc05f', mid: '#fff', ring: '#fff', puck: 'ball', mallet: 'ring', goal: .5, drag: .99, bumps: [[.5, .5, .07]] },
+    { name: ['الجليد', 'Banquise', 'Ice floe'], out: '#2f6f9f', rim: '#d7f1ff', ice: '#ffffff', mid: '#4f8ff7', ring: '#4f8ff7', puck: 'disc', mallet: 'star', goal: .4, drag: .999, bumps: [[.27, .5, .05], [.73, .5, .05]] },
+    { name: ['الفضاء', 'Galaxie', 'Galaxy'], out: '#120a2a', rim: '#8d6bff', ice: '#2a1f55', mid: '#c9a7ff', ring: '#c9a7ff', puck: 'star', mallet: 'gear', goal: .52, drag: .997, stars: true },
+    { name: ['الخشب', 'Bois', 'Wood'], out: '#5a3722', rim: '#8a5a3b', ice: '#e9b97c', mid: '#fffaf2', ring: '#fffaf2', puck: 'cookie', mallet: 'gear', goal: .44, drag: .993, bumps: [[.5, .36, .045], [.5, .64, .045]] }
+  ];
+  const poly = (c, x, y, r, n, a, inner) => { c.beginPath(); const m = inner ? n * 2 : n; for (let k = 0; k < m; k++) { const t = a + k * Math.PI * 2 / m, q = inner && k % 2 ? r * inner : r; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(t) * q, y + Math.sin(t) * q); } c.closePath(); };
+  function shape(c, kind, x, y, r, a) {
+    const paint = (fill) => { c.fillStyle = fill; c.fill(); c.lineWidth = 3.5; c.strokeStyle = ink; c.lineJoin = 'round'; c.stroke(); };
+    if (kind === 'hex') { poly(c, x, y, r * 1.12, 6, a); paint('#2fe0ff'); poly(c, x, y, r * .55, 6, a); paint('#fffaf2'); }
+    else if (kind === 'star') { poly(c, x, y, r * 1.35, 5, a, .55); paint('#ffd23f'); }
+    else if (kind === 'ball') { disc(c, x, y, r, '#fff'); for (let k = 0; k < 5; k++) circle(c, x + Math.cos(a + k * 1.257) * r * .62, y + Math.sin(a + k * 1.257) * r * .62, r * .17, ink); circle(c, x, y, r * .28, ink); }
+    else if (kind === 'cookie') { disc(c, x, y, r, '#c98244'); for (let k = 0; k < 6; k++) circle(c, x + Math.cos(a + k * 1.05) * r * (k % 2 ? .6 : .3), y + Math.sin(a + k * 1.05) * r * (k % 2 ? .6 : .3), r * .14, '#4a2a18'); }
+    else { disc(c, x, y, r, '#ff9a3d'); disc(c, x, y, r * .55, '#ffd23f'); }
+  }
   function hockey(g) {
-    const f = field(g), { c, W, H, target } = f, PR = Math.min(W, H) * .1, R = PR * .5, goal = W * .46, faces = [sprite(0), sprite(1)];
+    const A = TABLES[g.map || 0];
+    const f = field(g), { c, W, H, target } = f, PR = Math.min(W, H) * .1, R = PR * .5, goal = W * A.goal, faces = [sprite(0), sprite(1)];
     const mx = 46, my = 24;   // حافة الطاولة
+    const CR = R * 3.4;       // ركن مستدير واسع حتى ينزلق القرص ولا يعلق
+    const bumps = (A.bumps || []).map(([x, y, r]) => [W * x, H * y, W * r]);
     const home = [{ x: W / 2, y: H * .82 }, { x: W / 2, y: H * .18 }];
     const m = home.map((p) => ({ x: p.x, y: p.y, vx: 0, vy: 0 }));
-    let puck, busy, tail = [], sparks = [], flashT = 0, scorer = 0;
-    const serve = (to) => { busy = false; tail = []; puck = { x: W / 2, y: H / 2 + (to ? -1 : 1) * H * .13, vx: 0, vy: 0 }; };
+    let puck, busy, tail = [], sparks = [], flashT = 0, scorer = 0, stuck = 0, spin = 0, mark = null;
+    const serve = (to) => { busy = false; tail = []; stuck = 0; puck = { x: W / 2, y: H / 2 + (to ? -1 : 1) * H * .13, vx: 0, vy: 0 }; };
     const spark = (x, y, color) => { for (let k = 0; k < 7; k++) sparks.push({ x, y, vx: (Math.random() - .5) * 320, vy: (Math.random() - .5) * 320, t: .35, color }); };
     const rr = (x, y, w, h, r, fill, stroke, lw) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } };
+    const bounce = (cx, cy, limit, inside) => {
+      const dx = puck.x - cx, dy = puck.y - cy, d = Math.hypot(dx, dy) || 1;
+      if (inside ? d <= limit : d >= limit) return;
+      const nx = (inside ? -dx : dx) / d, ny = (inside ? -dy : dy) / d, v = puck.vx * nx + puck.vy * ny;
+      puck.x = cx + dx / d * limit; puck.y = cy + dy / d * limit;
+      if (v < 0) { puck.vx -= 1.92 * v * nx; puck.vy -= 1.92 * v * ny; SFX.hit(); spark(puck.x, puck.y, '#fff'); }
+    };
+    // حدود الطاولة: الأركان المستديرة والجدران والعوائق
+    function contain() {
+      const left = mx + CR, right = W - mx - CR, top = my + CR, bottom = H - my - CR;
+      if ((puck.x < left || puck.x > right) && (puck.y < top || puck.y > bottom)) bounce(puck.x < left ? left : right, puck.y < top ? top : bottom, CR - R, true);
+      const inGoal = Math.abs(puck.x - W / 2) < goal / 2 - R * .4;
+      if (puck.x < mx + R || puck.x > W - mx - R) { puck.x = Math.max(mx + R, Math.min(W - mx - R, puck.x)); puck.vx *= -.92; spark(puck.x, puck.y, '#fff'); }
+      if (!inGoal && (puck.y < my + R || puck.y > H - my - R)) { puck.y = Math.max(my + R, Math.min(H - my - R, puck.y)); puck.vy *= -.92; spark(puck.x, puck.y, '#fff'); }
+      bumps.forEach(([x, y, r]) => bounce(x, y, r + R, false));
+    }
     g.loop((dt) => {
       if (dt) {
         flashT -= dt;
@@ -503,10 +594,7 @@
               const rel = (puck.vx - p.vx) * nx + (puck.vy - p.vy) * ny;
               if (rel < 0) { puck.vx -= 1.85 * rel * nx; puck.vy -= 1.85 * rel * ny; SFX.hit(); spark(puck.x - nx * R, puck.y - ny * R, col(i)); }
             });
-            const inGoal = Math.abs(puck.x - W / 2) < goal / 2 - R * .4;
-            if (puck.x < mx + R || puck.x > W - mx - R) { puck.x = Math.max(mx + R, Math.min(W - mx - R, puck.x)); puck.vx *= -.92; spark(puck.x, puck.y, '#fff'); }
-            if (!inGoal && (puck.y < my + R || puck.y > H - my - R)) { puck.y = Math.max(my + R, Math.min(H - my - R, puck.y)); puck.vy *= -.92; spark(puck.x, puck.y, '#fff'); }
-            // القرص المحشور في زاوية يعود إلى الوسط قليلاً
+            contain();
             const max = H * 1.55, v = Math.hypot(puck.vx, puck.vy);
             if (v > max) { puck.vx *= max / v; puck.vy *= max / v; }
             if (!busy && (puck.y < my - R || puck.y > H - my + R)) {
@@ -515,33 +603,48 @@
               g.point(who, () => serve(1 - who));
             }
           }
-          if (puck) { puck.vx *= .995; puck.vy *= .995; tail.push({ x: puck.x, y: puck.y }); if (tail.length > 9) tail.shift(); }
+          if (puck) {
+            puck.vx *= A.drag; puck.vy *= A.drag; spin += Math.hypot(puck.vx, puck.vy) * dt * .03;
+            tail.push({ x: puck.x, y: puck.y }); if (tail.length > 9) tail.shift();
+            // إن بقي القرص في المكان نفسه قرب حافة أكثر من ثانية ونصف يعود نحو الوسط
+            const edge = puck.x < mx + PR * 1.6 || puck.x > W - mx - PR * 1.6 || puck.y < my + PR * 1.6 || puck.y > H - my - PR * 1.6;
+            if (!mark || Math.hypot(puck.x - mark.x, puck.y - mark.y) > PR) { mark = { x: puck.x, y: puck.y }; stuck = 0; }
+            else if (edge) stuck += dt;
+            if (stuck > 1.5) {
+              const dx = W / 2 - puck.x, dy = H / 2 - puck.y, d = Math.hypot(dx, dy) || 1;
+              puck.x += dx / d * PR; puck.y += dy / d * PR; puck.vx = dx / d * H * .45; puck.vy = dy / d * H * .45; stuck = 0; spark(puck.x, puck.y, '#ffd23f'); SFX.go();
+            }
+          }
         }
         sparks = sparks.filter((p) => { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t > 0; });
       }
-      // الطاولة: إطار خشبي، سطح فاتح، نصفان بلوني اللاعبين
-      c.fillStyle = '#3a2d6e'; c.fillRect(0, 0, W, H);
-      rr(mx - 14, my - 14, W - 2 * mx + 28, H - 2 * my + 28, 40, '#c98f55', ink, 5);
-      rr(mx, my, W - 2 * mx, H - 2 * my, 28, '#eafaff', ink, 4);
-      c.fillStyle = 'rgba(255,77,94,.13)'; c.fillRect(mx + 3, my + 3, W - 2 * mx - 6, H / 2 - my - 3);
-      c.fillStyle = 'rgba(47,155,255,.13)'; c.fillRect(mx + 3, H / 2, W - 2 * mx - 6, H / 2 - my - 3);
-      c.fillStyle = 'rgba(42,26,62,.08)'; for (let y = my + 20; y < H - my - 10; y += 26) for (let x = mx + 20; x < W - mx - 10; x += 26) c.fillRect(x, y, 3, 3);
-      c.strokeStyle = '#ff8fa3'; c.lineWidth = 5; c.beginPath(); c.moveTo(mx + 2, H / 2); c.lineTo(W - mx - 2, H / 2); c.stroke();
-      c.strokeStyle = '#7fd0ee'; c.beginPath(); c.arc(W / 2, H / 2, goal * .32, 0, 7); c.stroke();
+      c.fillStyle = A.out; c.fillRect(0, 0, W, H);
+      rr(mx - 14, my - 14, W - 2 * mx + 28, H - 2 * my + 28, CR + 12, A.rim, ink, 5);
+      rr(mx, my, W - 2 * mx, H - 2 * my, CR, A.ice, ink, 4);
+      c.fillStyle = 'rgba(255,77,94,.13)'; c.fillRect(mx + 3, my + CR * .5, W - 2 * mx - 6, H / 2 - my - CR * .5);
+      c.fillStyle = 'rgba(47,155,255,.13)'; c.fillRect(mx + 3, H / 2, W - 2 * mx - 6, H / 2 - my - CR * .5);
+      if (A.stars) for (let k = 0; k < 50; k++) circle(c, mx + 8 + (k * 137) % (W - 2 * mx - 16), my + 8 + (k * 211) % (H - 2 * my - 16), 1 + (k % 3) * .6, '#fff');
+      c.strokeStyle = A.mid; c.lineWidth = 5; c.beginPath(); c.moveTo(mx + 2, H / 2); c.lineTo(W - mx - 2, H / 2); c.stroke();
+      c.strokeStyle = A.ring; c.beginPath(); c.arc(W / 2, H / 2, goal * .32, 0, 7); c.stroke();
       [0, 1].forEach((i) => {
         const y = i ? my : H - my;
         c.strokeStyle = col(i); c.lineWidth = 4; c.beginPath(); c.arc(W / 2, y, goal * .62, i ? 0 : Math.PI, i ? Math.PI : 0); c.stroke();
         rr(W / 2 - goal / 2, y - 15, goal, 30, 12, '#241844', col(i), 5);
       });
-      tail.forEach((p, k) => { c.globalAlpha = k / 24; circle(c, p.x, p.y, R * (.4 + k / 16), '#ff9a3d'); }); c.globalAlpha = 1;
+      bumps.forEach(([x, y, r]) => { disc(c, x, y, r, A.mid); disc(c, x, y, r * .55, A.rim); });
+      tail.forEach((p, k) => { c.globalAlpha = k / 26; circle(c, p.x, p.y, R * (.4 + k / 16), A.ring); }); c.globalAlpha = 1;
       m.forEach((p, i) => {
         c.fillStyle = 'rgba(30,15,50,.25)'; c.beginPath(); c.ellipse(p.x + 5, p.y + 9, PR, PR * .9, 0, 0, 7); c.fill();
-        disc(c, p.x, p.y, PR, col(i)); disc(c, p.x, p.y, PR * .76, '#fffaf2');
+        const solid = () => { c.fillStyle = col(i); c.fill(); c.lineWidth = 3.5; c.strokeStyle = ink; c.lineJoin = 'round'; c.stroke(); };
+        if (A.mallet === 'star') { poly(c, p.x, p.y, PR * 1.14, 10, 0, .84); solid(); }
+        else if (A.mallet === 'gear') { poly(c, p.x, p.y, PR * 1.06, 8, Math.PI / 8); solid(); }
+        else { if (A.mallet === 'glow') { c.save(); c.shadowColor = col(i); c.shadowBlur = 22; disc(c, p.x, p.y, PR, col(i)); c.restore(); } disc(c, p.x, p.y, PR, col(i)); }
+        disc(c, p.x, p.y, PR * .76, '#fffaf2');
         c.save(); c.translate(p.x, p.y); if (i) c.rotate(Math.PI); c.beginPath(); c.arc(0, 0, PR * .72, 0, 7); c.clip();
         if (faces[i].complete && faces[i].naturalWidth) c.drawImage(faces[i], -PR * .7, -PR * .7, PR * 1.4, PR * 1.4);
         c.restore();
       });
-      if (puck) { disc(c, puck.x, puck.y, R, '#ff9a3d'); disc(c, puck.x, puck.y, R * .55, '#ffd23f'); }
+      if (puck) shape(c, A.puck, puck.x, puck.y, R, spin);
       sparks.forEach((p) => circle(c, p.x, p.y, 3 + p.t * 6, p.color));
       if (flashT > 0) { c.globalAlpha = Math.min(.45, flashT); c.fillStyle = col(scorer); c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     });
@@ -568,6 +671,9 @@
     { id: 'memory', turns: true, goal: 6, layout: 'strip', start: memory, name: ['الذاكرة', 'Mémoire', 'Memory'], help: ['اقلب بطاقتين. من يجد زوجاً يلعب مرة أخرى.', 'Retourne deux cartes. Une paire : tu rejoues.', 'Flip two cards. A pair lets you play again.'] },
     { id: 'boxes', turns: true, goal: 9, layout: 'strip', start: boxes, name: ['المربعات', 'Les carrés', 'Dots and boxes'], help: ['ارسم خطاً في كل دور. من يغلق مربعاً يأخذه ويلعب ثانية.', 'Trace un trait. Fermer un carré fait rejouer.', 'Draw a line. Closing a box wins it and another turn.'] }
   ];
+
+  GAMES.find((d) => d.id === 'hockey').maps = TABLES.map((p) => p.name);
+  GAMES.find((d) => d.id === 'pong').maps = COURTS.map((p) => p.name);
 
   C.setLang(C.lang);
   Theme.apply(Theme.saved());

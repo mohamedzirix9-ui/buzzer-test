@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=25">
+<link rel="stylesheet" href="app.css?v=26">
 <style>
 .wrap{display:flex;flex-direction:column;gap:18px;min-height:100dvh;justify-content:center;padding-bottom:26px}
 :root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#2f9bff;--p2:#ff4d5e}
@@ -68,8 +68,8 @@ html body #newsSheet #newsList li b{display:block;font-weight:900;color:#2a1a3e!
 html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height:1.55;color:#2a1a3e!important}
 @media (prefers-reduced-motion:reduce){#newsBtn,#newsDot{animation:none}}
 </style>
-<script src="common.js?v=25"></script>
-<script src="theme.js?v=25"></script>
+<script src="common.js?v=26"></script>
+<script src="theme.js?v=26"></script>
 </head>
 <body>
 <main class="wrap">
@@ -102,10 +102,10 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   <div class="tpgrid" id="themeGrid" role="radiogroup"></div>
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
-<script src="moves.js?v=25"></script>
-<script src="humans.js?v=25"></script>
-<script src="fx.js?v=25"></script>
-<script src="games-art.js?v=25"></script>
+<script src="moves.js?v=26"></script>
+<script src="humans.js?v=26"></script>
+<script src="fx.js?v=26"></script>
+<script src="games-art.js?v=26"></script>
 <script>
 (function () {
   const $ = C.$;
@@ -135,15 +135,18 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('themeSheet').addEventListener('click', (e) => { if (e.target === $('themeSheet') || e.target.closest('[data-close]')) $('themeSheet').hidden = true; });
   $('theme').addEventListener('change', () => { Theme.apply($('theme').value); try { localStorage.setItem('buzzer_theme_pick', $('theme').value); } catch (e) {} themeList(); });
   // «تحديث جديد»: عند كل تحديث أضف رقماً جديداً في VER حتى تظهر النقطة من جديد
-  const VER = '25';
+  const VER = '26';
   const NEWS = {
     btn: ['تحديث جديد', 'Nouveautés', 'What’s new'], title: ['ما الجديد؟', 'Quoi de neuf ?', 'What’s new?'], date: ['تحديث 30 دجنبر 2026', 'Mise à jour du 30 décembre 2026', 'Update of 30 December 2026'],
     items: [
-      [['الشطرنج', 'Les échecs', 'Chess'], ['لعبة شطرنج كاملة للاعبين على هاتف واحد، وقرعة لمن يبدأ.', 'Un vrai jeu d’échecs à deux, avec tirage au sort.', 'A full two-player chess game, with a draw for who starts.']],
-      [['ألعاب جديدة', 'Nouveaux jeux', 'New games'], ['كرة السلة، السهام، صيد الفئران والثعبان.', 'Basket, fléchettes, chasse à la taupe et serpent.', 'Basketball, darts, whack a mole and snake.']],
-      [['ألعاب أجمل', 'Jeux embellis', 'Better-looking games'], ['شكل جديد للسباق والدبابات وضربات الجزاء وهوكي الطاولة، والأزرار لم تعد تغطي الملعب.', 'Course, chars, penalty et air hockey redessinés ; les boutons ne cachent plus le terrain.', 'Race, tanks, penalty and air hockey redrawn; buttons no longer cover the field.']],
-      [['حركات جديدة', 'Animations', 'Animations'], ['دخول متحرك لطور متعدد الألعاب ولكل لعبة، وعدّ قبل البداية.', 'Entrée animée du mode et de chaque jeu, avec compte à rebours.', 'Animated entrance for the mode and each game, with a countdown.']],
-      [['أطوار المسابقة', 'Modes du quiz', 'Quiz modes'], ['لكل طور لون وشكل خاص لأزراره ولمكان كتابة الأسئلة.', 'Chaque mode a sa couleur, ses boutons et son éditeur.', 'Each mode has its own colour, buttons and editor.']]
+      [['الخرائط والسيارات', 'Terrains et voitures', 'Maps and cars'], ['عشرات الخرائط في سباق السيارات والغولف وكرة القدم والدبابات والهوكي والبينغ بونغ، وست سيارات للاختيار.', 'Des dizaines de terrains pour la course, le golf, le foot, les chars, le hockey et le ping-pong, et six voitures.', 'Dozens of maps for racing, golf, football, tanks, hockey and ping-pong, plus six cars.']],
+      [['متعدد الألعاب', 'Jeux à deux', 'Two-player games'], ['19 لعبة للاعبين على هاتف واحد، منها الشطرنج وكرة السلة والسهام، مع كأس وشخصيات وقرعة البداية.', '19 jeux à deux sur un téléphone, dont échecs, basket et fléchettes, avec coupe, personnages et tirage au sort.', '19 games for two on one phone, including chess, basketball and darts, with a cup, characters and a starting draw.']],
+      [['مغارة التنين', 'La grotte du dragon', 'Dragon cave'], ['طور جديد للمسابقة فيه تنين ومغارة وأصوات وحركات.', 'Un nouveau mode de quiz avec dragon, grotte, sons et animations.', 'A new quiz mode with a dragon, a cave, sounds and animations.']],
+      [['الشخصيات والفرق', 'Personnages et équipes', 'Characters and teams'], ['حيوانات ورجال ونساء بملابس كثيرة، والفريق يحتفظ باسمه وشخصيته.', 'Animaux, hommes et femmes, nombreuses tenues ; l’équipe garde son nom et son personnage.', 'Animals, men and women with many outfits; teams keep their name and character.']],
+      [['المظاهر', 'Les thèmes', 'Themes'], ['مظاهر متحركة جديدة، منها مظاهر احترافية.', 'Nouveaux thèmes animés, dont des thèmes professionnels.', 'New animated themes, including professional ones.']],
+      [['المساعد الذكي', 'Assistant IA', 'AI assistant'], ['يساعد الحَكَم على تحضير الأسئلة.', 'Il aide l’arbitre à préparer les questions.', 'Helps the referee prepare questions.']],
+      [['منع الغش', 'Anti-triche', 'Anti-cheat'], ['الخروج من الصفحة أثناء الجولة يُكتشف، وعلامة مائية باسم الفريق تظهر فوق الأسئلة.', 'Quitter la page est détecté, et le nom de l’équipe s’affiche en filigrane sur les questions.', 'Leaving the page is detected, and the team name is watermarked over questions.']],
+      [['إصلاحات', 'Corrections', 'Fixes'], ['حارس ضربة الجزاء يختار الجهة، وقرص الهوكي لم يعد يعلق في الأركان.', 'Au penalty le gardien choisit son côté, et le palet ne reste plus coincé.', 'The penalty keeper now picks a side, and the puck no longer gets stuck.']]
     ]
   };
   const NL = () => Math.max(0, ['ar', 'fr', 'en'].indexOf(C.lang));
