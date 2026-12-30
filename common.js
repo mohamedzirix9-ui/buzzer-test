@@ -7,7 +7,7 @@
     iHost:['أنا الحَكَم','Je suis l’arbitre','I am the host'], iHostSub:['أنشئ غرفة وأدر المسابقة','Créez une salle et menez le quiz','Create a room and run the quiz'],
     joinTeam:['الانضمام كفريق','Rejoindre en équipe','Join as a team'], join:['دخول','Entrer','Join'], code:['رمز الغرفة','Code de la salle','Room code'],
     screen:['شاشة الجمهور','Écran du public','Audience screen'], screenSub:['للتلفاز أو الحاسوب','Pour TV ou ordinateur','For a TV or computer'],
-    single:['متعدد الألعاب','Jeux à deux','Two-player games'], singleSub:['13 لعبة للاعبين على هاتف واحد','13 jeux à deux sur un téléphone','13 games for two on one phone'],
+    single:['متعدد الألعاب','Jeux à deux','Two-player games'], singleSub:['19 لعبة للاعبين على هاتف واحد','19 jeux à deux sur un téléphone','19 games for two on one phone'],
     needCode:['اكتب رمز الغرفة (6 أرقام)','Tapez le code (6 chiffres)','Enter the 6-digit code'],
     team:['الفريق','Équipe','Team'], teams:['الفرق','Équipes','Teams'], addTeam:['إضافة فريق','Ajouter une équipe','Add team'], remove:['حذف','Retirer','Remove'],
     room:['غرفة اللعب','Salle de jeu','Game room'], scan:['امسح الرمز للانضمام','Scannez pour rejoindre','Scan to join'], share:['مشاركة الرابط','Partager le lien','Share link'], copied:['نُسخ الرابط','Lien copié','Link copied'],

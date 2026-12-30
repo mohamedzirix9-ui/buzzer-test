@@ -421,10 +421,8 @@
   function field(g) {
     arena.querySelectorAll('.zone').forEach((z) => z.remove());
     const bar = arena.querySelector('.bar'), top = el('div', 'mid'), cv = el('canvas');
-    bar.style.cssText = 'position:absolute;left:0;right:0;top:50%;margin-top:-27px;background:none;pointer-events:none';
-    bar.querySelectorAll('button').forEach((b) => { b.style.pointerEvents = 'auto'; });
-    bar.querySelector('.score').style.opacity = '.75';
-    top.append(cv); arena.append(top, bar);
+    bar.classList.add('side');
+        top.append(cv); arena.append(top, bar);
     const W = top.clientWidth, H = top.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
     cv.width = W * d; cv.height = H * d;
     const c = cv.getContext('2d'); c.scale(d, d);
@@ -436,7 +434,7 @@
     ['pointerup', 'pointercancel'].forEach((n) => cv.addEventListener(n, (e) => fingers.delete(e.pointerId)));
     return { c, W, H, target };
   }
-  const col = (i) => (i ? '#ff8147' : '#22c3b0');
+  const col = (i) => (i ? '#ff4d5e' : '#2f9bff');
   function sprite(i) {
     const im = new Image();
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(headSvg(looks[i]).replace('<svg ', '<svg width="200" height="200" '));
@@ -448,8 +446,8 @@
   function court(f) {
     const { c, W, H } = f;
     c.fillStyle = '#2d2a5e'; c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(255,129,71,.16)'; c.fillRect(0, 0, W, H / 2);
-    c.fillStyle = 'rgba(34,195,176,.16)'; c.fillRect(0, H / 2, W, H / 2);
+    c.fillStyle = 'rgba(255,77,94,.2)'; c.fillRect(0, 0, W, H / 2);
+    c.fillStyle = 'rgba(47,155,255,.2)'; c.fillRect(0, H / 2, W, H / 2);
     c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, H / 2 - 1, W, 2);
   }
 
@@ -582,7 +580,8 @@
   }
 
   // ---------- القائمة ----------
-  const GAMES = [
+  const ACTION = window.ActionGames({ rnd, SFX, sprite, field, court, tr, holdText: tr(['اضغط', 'APPUIE', 'PRESS']) });
+  const GAMES = [...ACTION,
     { id: 'tug', goal: 3, layout: 'split', start: tug, name: ['شد الحبل', 'Tir à la corde', 'Tug of war'], help: ['اضغط بأسرع ما يمكن لتسحب العقدة نحوك.', 'Tape le plus vite possible pour tirer le nœud.', 'Tap as fast as you can to pull the knot to you.'] },
     { id: 'reflex', goal: 5, layout: 'split', start: reflex, name: ['الأسرع', 'Réflexe', 'Reflex'], help: ['انتظر اللون الأخضر ثم اضغط. من يستعجل يمنح النقطة لخصمه.', 'Attends le vert puis tape. Trop tôt : point pour l’autre.', 'Wait for green, then tap. Too early gives the point away.'] },
     { id: 'math', goal: 5, layout: 'split', start: math, name: ['الحساب السريع', 'Calcul rapide', 'Quick math'], help: ['أول جواب صحيح يأخذ النقطة. الخطأ يقفلك.', 'La première bonne réponse marque. Une erreur te bloque.', 'First right answer scores. A mistake locks you out.'] },

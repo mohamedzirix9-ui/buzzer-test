@@ -1,6 +1,6 @@
 /* متعدد الألعاب: شكل كرتوني يأخذ ألوانه من مظهر الموقع */
 *{user-select:none;-webkit-user-select:none}
-:root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#22c3b0;--p2:#ff8147}
+:root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#2f9bff;--p2:#ff4d5e}
 html,body{height:100%;overscroll-behavior:none}
 body{min-height:0;overflow:hidden}
 button{font:inherit;cursor:pointer}
@@ -145,8 +145,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .veil p{max-width:330px;font-weight:700;unicode-bidi:plaintext;font-size:.9rem;line-height:1.5}
 .veil h2{font-size:1.7rem;font-weight:900;unicode-bidi:plaintext;text-shadow:0 3px 0 var(--ink)}
 .pop{position:absolute;inset:0;z-index:8;pointer-events:none;display:flex;flex-direction:column}
-.pop div{flex:1;display:flex;align-items:center;justify-content:center}
-.pop div:first-child{transform:rotate(180deg)}
+.pop>div{flex:1;display:flex;align-items:center;justify-content:center}
+.pop>div:first-child{transform:rotate(180deg)}
 .pop .av{width:130px;height:130px;animation:pop .8s ease-out forwards}
 @keyframes pop{0%{opacity:0;transform:scale(.3) rotate(-20deg)}30%{opacity:1;transform:scale(1.15) rotate(6deg)}75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9)}}
 @media (max-height:640px){.veil .cover{display:none}.opts button{min-height:64px}}
@@ -156,3 +156,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #avGrid button{aspect-ratio:auto;height:auto}
 #avGrid svg{height:auto;aspect-ratio:1}
 .pad,.pad span{unicode-bidi:plaintext}
+
+/* زر الحركة في ركن كل لاعب */
+.fire{position:absolute;z-index:4;width:108px;height:108px;border-radius:50%;border:5px solid var(--ink);color:#fff;font-weight:900;font-size:1.15rem;box-shadow:0 9px 0 var(--ink);text-shadow:0 2px 0 rgba(42,26,62,.6);touch-action:none;opacity:.94}
+.fire.f1{right:14px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--p1)}
+.fire.f2{left:14px;top:20px;background:var(--p2);transform:rotate(180deg)}
+.fire.down{box-shadow:0 2px 0 var(--ink);translate:0 7px}
+
+/* في ألعاب الساحة: النتيجة والأزرار في عمود صغير على الجانب حتى لا تغطي اللعب */
+.bar.side{position:absolute;left:4px;top:50%;translate:0 -50%;flex:none;flex-direction:column;gap:8px;padding:6px 2px;background:rgba(255,250,242,.88);border:3px solid var(--ink);border-radius:99px}
+.bar.side .score{flex-direction:column;gap:4px;font-size:1.1rem}
+.bar.side .score b{min-width:30px;padding:0 4px;border-radius:10px}
+.bar.side .score span{font-size:.6rem;white-space:nowrap}
+.bar.side .round{width:34px;height:34px;box-shadow:none;border-width:2.5px}
+.bar.side .ic{width:18px;height:18px}

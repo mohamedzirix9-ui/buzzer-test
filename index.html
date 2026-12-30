@@ -4,25 +4,44 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=22">
+<link rel="stylesheet" href="app.css?v=23">
 <style>
-.wrap{display:flex;flex-direction:column;gap:14px;min-height:100dvh;justify-content:center}
-.hero{text-align:center;padding-bottom:6px}
-.logo{width:92px;height:92px;margin:0 auto 12px;border-radius:30px;background:linear-gradient(145deg,#ffd966,#ff9f1c);color:#3b2300;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 40px rgba(255,176,32,.35);transform:rotate(-6deg)}
-.logo svg.i{width:52px;height:52px}
-h1{font-size:2rem;font-weight:900}
-.host{display:flex;align-items:center;gap:14px;padding:18px;border-radius:24px;background:linear-gradient(135deg,#ffd966,#ff9f1c);color:#3b2300;text-decoration:none;box-shadow:0 12px 32px rgba(255,159,28,.25)}
-.host b{display:block;font-size:1.3rem}.host small{font-weight:700;opacity:.8}
-.host svg.i{width:40px;height:40px}
-.joinbox{display:flex;flex-direction:column;gap:10px}
-.joinbox h2{font-size:1rem}
-.line{display:flex;gap:8px}
-#code{direction:ltr;text-align:center;font-size:1.5rem;letter-spacing:6px}
-.line .btn{flex-shrink:0;min-width:92px}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;text-align:center;color:var(--text);text-decoration:none;font:inherit}
-.tile svg.i{width:30px;height:30px;color:var(--accent)}
-.themepick{display:flex;align-items:center;gap:12px;padding:10px 14px;text-align:start;font:inherit;color:var(--text)}
+.wrap{display:flex;flex-direction:column;gap:18px;min-height:100dvh;justify-content:center;padding-bottom:26px}
+:root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#2f9bff;--p2:#ff4d5e}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.cast{display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.pal{width:92px;height:110px;animation:hop 2.6s ease-in-out infinite}.pal svg{width:100%;height:100%}
+.pal.r{animation-delay:-1.3s}
+.bellbtn{width:96px;height:96px;margin-bottom:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a94,var(--p2) 60%);border:5px solid var(--ink);box-shadow:0 9px 0 var(--ink);color:#fff;display:flex;align-items:center;justify-content:center}
+.bellbtn svg.i{width:50px;height:50px}
+h1{font-size:1.9rem;font-weight:900;background:var(--sun);color:var(--ink);border:4px solid var(--ink);border-radius:20px;padding:4px 24px;box-shadow:0 6px 0 var(--ink);transform:rotate(-2deg)}
+.hero p{font-weight:800;color:var(--text)}
+.toon{border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);text-decoration:none;font:inherit;color:var(--ink);background:var(--paper)}
+a.toon:active,button.toon:active{transform:translateY(5px);box-shadow:0 3px 0 var(--ink)}
+.host{display:flex;align-items:center;gap:14px;padding:16px;background:var(--p1);color:#fff;text-align:start}
+.host b{display:block;font-size:1.4rem;font-weight:900;text-shadow:0 2px 0 rgba(42,26,62,.5)}.host small{font-weight:800}
+.badge{width:62px;height:62px;flex-shrink:0;border-radius:50%;background:var(--paper);border:3px solid var(--ink);color:var(--ink);display:flex;align-items:center;justify-content:center}
+.badge svg.i{width:34px;height:34px}
+.joinbox{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.joinbox h2{font-size:1.1rem;font-weight:900}
+.joinbox .muted{color:#6b5a80;font-weight:700}
+.line{display:flex;gap:10px}
+#code{direction:ltr;text-align:center;font-size:1.5rem;letter-spacing:6px;min-width:0;border:3px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink)}
+#join{flex-shrink:0;min-width:96px;border:3px solid var(--ink);border-radius:16px;background:var(--p2);color:#fff;font-weight:900;box-shadow:0 5px 0 var(--ink)}
+.games{display:block;overflow:hidden;background:var(--p2);color:#fff}
+.games .shots{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:4px solid var(--ink)}
+.games .shots i{display:block;aspect-ratio:10/8;overflow:hidden}.games .shots i+i{border-inline-start:3px solid var(--ink)}
+.games .shots svg{width:100%;height:100%}
+.games .cap{display:block;padding:10px 14px;text-align:center}
+.games b{display:block;font-size:1.35rem;font-weight:900;text-shadow:0 2px 0 rgba(42,26,62,.5)}
+.games span.sub{font-weight:800;font-size:.9rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:14px 8px;text-align:center}
+.tile b{font-weight:900}.tile .badge{width:54px;height:54px}
+.tile small{font-size:.75rem;font-weight:700;color:#6b5a80}
+@keyframes hop{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@media (prefers-reduced-motion:reduce){.pal{animation:none}}
+.themepick{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:10px 14px;text-align:start}
 .themepick .tx{flex:1;display:flex;flex-direction:column}
 .sw{display:block;position:relative;width:54px;height:40px;border-radius:12px;flex-shrink:0;overflow:hidden;border:2px solid #fff}
 .sw::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--p)}
@@ -35,33 +54,38 @@ h1{font-size:2rem;font-weight:900}
 .tpc.on::after{content:'✓';position:absolute;top:-6px;inset-inline-end:-4px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;border:2px solid #fff}
 .lang{align-self:center;width:min(100%,280px)}
 </style>
-<script src="common.js?v=22"></script>
-<script src="theme.js?v=22"></script>
+<script src="common.js?v=23"></script>
+<script src="theme.js?v=23"></script>
 </head>
 <body>
 <main class="wrap">
   <div class="seg lang" id="lang"><button data-l="ar">العربية</button><button data-l="fr">Français</button><button data-l="en">English</button></div>
-  <div class="hero"><div class="logo" data-i="bell"></div><h1 data-t="appName"></h1><p class="muted" data-t="tagline"></p></div>
-  <a class="host" href="host.html" data-i="users"><span><b data-t="iHost"></b><small data-t="iHostSub"></small></span></a>
-  <section class="card joinbox">
+  <div class="hero">
+    <div class="cast"><span class="pal" id="pal1"></span><span class="bellbtn" data-i="bell"></span><span class="pal r" id="pal2"></span></div>
+    <h1 data-t="appName"></h1><p data-t="tagline"></p>
+  </div>
+  <a class="toon host" href="host.html"><span class="badge" data-i="users"></span><span><b data-t="iHost"></b><small data-t="iHostSub"></small></span></a>
+  <section class="toon joinbox">
     <h2 data-t="joinTeam"></h2>
-    <div class="line"><input id="code" class="field" inputmode="numeric" maxlength="6" placeholder="000000"><button id="join" class="btn primary" data-t="join"></button></div>
+    <div class="line"><input id="code" class="field" inputmode="numeric" maxlength="6" placeholder="000000"><button id="join" class="btn" data-t="join"></button></div>
     <div class="muted" data-t="code"></div>
   </section>
-  <button type="button" class="card themepick" id="themeBtn" aria-haspopup="dialog"><span class="sw" id="themeSw"></span><span class="tx"><b data-t="themes"></b><span class="muted" id="themeName"></span></span><span class="chev">▾</span></button>
-  <select id="theme" hidden></select>
-  <div class="tiles">
-    <button class="card tile" id="screen" data-i="tv"><b data-t="screen"></b><span class="muted" data-t="screenSub"></span></button>
-    <a class="card tile" href="game.html" data-i="phone"><b data-t="single"></b><span class="muted" data-t="singleSub"></span></a>
+  <a class="toon games" href="game.html"><span class="shots" id="shots"><i></i><i></i><i></i></span><span class="cap"><b data-t="single"></b><span class="sub" data-t="singleSub"></span></span></a>
+  <div class="row">
+    <button type="button" class="toon tile" id="screen"><span class="badge" data-i="tv"></span><b data-t="screen"></b><small data-t="screenSub"></small></button>
+    <button type="button" class="toon tile" id="themeBtn" aria-haspopup="dialog"><span class="sw" id="themeSw"></span><b data-t="themes"></b><small id="themeName"></small></button>
   </div>
+  <select id="theme" hidden></select>
 </main>
 <div class="sheet" id="themeSheet" hidden><div class="tp" role="dialog" aria-modal="true">
   <header><h2 data-t="themes"></h2><button type="button" class="icon-btn" data-close data-i="x" aria-label="close"></button></header>
   <div class="tpgrid" id="themeGrid" role="radiogroup"></div>
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
-<script src="moves.js?v=22"></script>
-<script src="fx.js?v=22"></script>
+<script src="moves.js?v=23"></script>
+<script src="humans.js?v=23"></script>
+<script src="fx.js?v=23"></script>
+<script src="games-art.js?v=23"></script>
 <script>
 (function () {
   const $ = C.$;
@@ -110,6 +134,10 @@ h1{font-size:2rem;font-weight:900}
   }
   $('join').addEventListener('click', () => go('player.html'));
   $('screen').addEventListener('click', () => go('screen.html'));
+  // شخصيتا الترحيب وأغلفة الألعاب
+  $('pal1').innerHTML = Fx.svg({ a: 'fox' }, 'happy', 100, 1);
+  $('pal2').innerHTML = Fx.svg({ a: 'panda' }, 'happy', 100, 2);
+  ['sumo', 'race', 'hockey'].forEach((id, i) => { $('shots').children[i].innerHTML = Art.cover(id); });
   lang(C.lang);
 })();
 </script>
