@@ -13,7 +13,7 @@
     win: ['فزت!', 'Gagné !', 'You win!'], lose: ['خسرت', 'Perdu', 'You lose'], draw: ['تعادل', 'Égalité', 'Draw'], champ: ['بطل الكأس!', 'Champion !', 'Champion!'],
     first: ['أول من يصل إلى', 'Le premier à', 'First to'],
     pick: ['اختر لعبة', 'Choisis un jeu', 'Pick a game'], choose: ['اختر شخصيتك', 'Choisis ton personnage', 'Pick your character'],
-    pl1: ['اللاعب 1', 'Joueur 1', 'Player 1'], pl2: ['اللاعب 2', 'Joueur 2', 'Player 2'], animals: ['حيوانات', 'Animaux', 'Animals'], men: ['رجال', 'Hommes', 'Men'], women: ['نساء', 'Femmes', 'Women'], pull: ['اسحب!', 'Tire !', 'Pull!'],
+    pl1: ['اللاعب 1', 'Joueur 1', 'Player 1'], pl2: ['اللاعب 2', 'Joueur 2', 'Player 2'], animals: ['حيوانات', 'Animaux', 'Animals'], men: ['رجال', 'Hommes', 'Men'], women: ['نساء', 'Femmes', 'Women'], pull: ['اسحب!', 'Tire !', 'Pull!'], draw2: ['من يبدأ؟', 'Qui commence ?', 'Who starts?'], youStart: ['أنت تبدأ!', 'Tu commences !', 'You start!'], theyStart: ['خصمك يبدأ', 'L’autre commence', 'They start'],
     turn: ['دورك', 'À toi', 'Your turn'], other: ['دور خصمك', 'À l’adversaire', 'Opponent’s turn'],
     wait: ['انتظر…', 'Attends…', 'Wait…'], tap: ['اضغط!', 'Tape !', 'Tap!'], early: ['ضغطت مبكراً', 'Trop tôt', 'Too early'], match: ['متطابقان!', 'Pareil !', 'Match!']
   };
@@ -140,10 +140,45 @@
     const d = g.def;
     const v = veil((z) => {
       z.append(art(Art.cover(d.id), 'cover'), el('h2', '', tr(d.name)), el('p', '', tr(d.help)), el('p', '', t('first') + ' ' + d.goal),
-        button(t('ready'), 'go', () => { v.remove(); SFX.go(); C.awake(); d.start(g, layout(d.layout)); }),
+        button(t('ready'), 'go', () => { v.remove(); SFX.tap(); C.awake(); opening(g, () => d.start(g, layout(d.layout))); }),
         button(t('back'), '', quit));
     });
   }
+  // قبل اللعب: قرعة لمن يبدأ في ألعاب الأدوار، وعدّ تنازلي في غيرها
+  function opening(g, go) {
+    g.first = rnd(2);
+    const roll = !!g.def.turns;
+    const v = veil((z, me) => z.append(face(me, 'happy', 'big2 mine'), el('h2', 'count', roll ? t('draw2') : '3'), face(1 - me, 'idle', 'big2 theirs')));
+    v.classList.add('open', roll ? 'roll' : 'cd');
+    const titles = v.querySelectorAll('.count');
+    const say = (fn) => titles.forEach((n, k) => { n.textContent = fn(k === 0 ? 1 : 0); n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick'); });
+    const done = () => { v.remove(); SFX.go(); go(); };
+    if (roll) {
+      let n = 0; const steps = 12 + (g.first + 12) % 2;
+      (function spin() {
+        const lit = n % 2;
+        v.querySelectorAll('.zone').forEach((z, k) => z.classList.toggle('lit', (k === 0 ? 1 : 0) === lit));
+        SFX.tap();
+        if (n++ < steps) return g.later(spin, 70 + n * n * 1.6);
+        v.querySelectorAll('.zone').forEach((z, k) => z.classList.toggle('lit', (k === 0 ? 1 : 0) === g.first));
+        say((me) => t(me === g.first ? 'youStart' : 'theyStart')); SFX.good();
+        g.later(done, 1300);
+      })();
+    } else {
+      let n = 3; SFX.tap();
+      (function tick() { g.later(() => { if (--n) { say(() => String(n)); SFX.tap(); tick(); } else done(); }, 600); })();
+    }
+  }
+  // ستارة الدخول إلى الطور
+  function welcome() {
+    const w = el('div', 'welcome'); w.setAttribute('aria-hidden', 'true'); w.dir = L === 0 ? 'rtl' : 'ltr';
+    w.append(el('i', 'half a'), el('i', 'half b'), face(0, 'happy', 'w1'), el('h2', '', t('title')), face(1, 'happy', 'w2'));
+    document.body.append(w); $('menu').classList.add('enter');
+    const end = () => w.remove();
+    w.addEventListener('pointerdown', end); setTimeout(end, 1900);
+    setTimeout(() => $('menu').classList.remove('enter'), 2600);
+  }
+
   function pauseMenu() {
     const g = G;
     if (!g || g.paused || g.over) return;
@@ -171,7 +206,7 @@
   }
   function nextCup() {
     let d;
-    do d = GAMES[rnd(GAMES.length)]; while (d.id === cup.last);
+    do d = GAMES[rnd(GAMES.length)]; while (d.id === cup.last || d.id === 'chess');
     cup.last = d.id;
     open(d);
   }
@@ -199,23 +234,6 @@
       });
     });
     reset();
-  }
-
-  function reflex(g, ui) {
-    const P = pads(ui.z);
-    let state = 'idle', round = 0;
-    const paint = (cls, msg) => P.forEach((p) => { p.b.className = 'pad ' + cls; p.m.textContent = msg; p.b.innerHTML = Art.light(cls === 'live' ? 2 : 0); if (cls === 'live') p.b.append(el('span', '', t('tap'))); });
-    function next() {
-      const n = ++round; state = 'wait'; paint('wait', t('wait'));
-      g.later(() => { if (n !== round || state !== 'wait') return; state = 'live'; paint('live', t('tap')); SFX.go(); }, 1500 + rnd(3000));
-    }
-    P.forEach((p, i) => press(p.b, () => {
-      if (g.paused || g.over || (state !== 'wait' && state !== 'live')) return;
-      const early = state === 'wait';
-      state = 'done';
-      if (early) { p.m.textContent = t('early'); SFX.bad(); g.point(1 - i, next); } else g.point(i, next);
-    }));
-    next();
   }
 
   // سؤال بثلاثة أجوبة لكل لاعب: الخطأ يقفلك حتى الجولة التالية
@@ -254,42 +272,6 @@
     return { q: '\u200E' + a + ' ' + s + ' ' + b, opts: [...set].map((v) => ({ label: v, ok: v === r })) };
   });
   const INK = [['#ef4444', ['أحمر', 'Rouge', 'Red']], ['#3b82f6', ['أزرق', 'Bleu', 'Blue']], ['#22c55e', ['أخضر', 'Vert', 'Green']], ['#eab308', ['أصفر', 'Jaune', 'Yellow']]];
-  // اضغط لون الحبر لا معنى الكلمة
-  const colors = choiceGame(() => {
-    const ink = rnd(4); let word = rnd(4); if (word === ink) word = (word + 1) % 4;
-    const others = shuffle([0, 1, 2, 3].filter((k) => k !== ink && k !== word)).slice(0, 1);
-    return { q: tr(INK[word][1]), color: INK[ink][0], opts: [ink, word, ...others].map((k) => ({ label: '', bg: INK[k][0], ok: k === ink })) };
-  });
-  // ثلاث شخصيات، واحدة منها تختلف في تفصيلة واحدة
-  const odd = choiceGame(() => {
-    const P_ = Fx.parts, pick = (l) => l[rnd(l.length)];
-    const base = Fx.clean({ a: pick(['cat', 'dog', 'panda', 'fox', 'koala', 'frog', 'bear', 'penguin', 'rabbit', 'lion']), h: pick(['cap', 'crown', 'grad', 'beanie', 'wizard', 'party', 'none']), g: pick(['none', 'round', 'sun', 'star']), c: 'shirt' }, 1);
-    const key = pick(['h', 'g', 'a']);
-    const list = key === 'a' ? ['cat', 'dog', 'panda', 'fox', 'koala', 'frog', 'bear', 'penguin'] : key === 'h' ? ['cap', 'crown', 'grad', 'beanie', 'wizard', 'party', 'none'] : ['none', 'round', 'sun', 'star', 'heart'];
-    const other = Object.assign({}, base); do other[key] = pick(list); while (other[key] === base[key] || !P_[key].includes(other[key]));
-    return { q: '', opts: [{ svg: headSvg(base), ok: false }, { svg: headSvg(base), ok: false }, { svg: headSvg(other), ok: true }] };
-  });
-
-  function twins(g, ui) {
-    const P = [0, 1].map((i) => { const c = el('div', 'fruit'), m = el('div', 'msg'), b = el('button', 'pad', t('match')); b.type = 'button'; ui.z[i].append(c, m, b); return { c, m, b }; });
-    let same = false, busy = false, round = 0, last = [-1, -1];
-    function deal() {
-      const n = ++round; busy = false;
-      let a = rnd(5), b = Math.random() < .3 ? a : rnd(5);
-      if (a === last[0] && b === last[1]) b = (b + 1) % 5;
-      last = [a, b]; same = a === b;
-      [a, b].forEach((v, i) => { const n = P[i].c; n.innerHTML = Art.fruit[v]; });
-      P.forEach((p) => { p.m.textContent = ''; p.b.disabled = false; });
-      SFX.tap();
-      g.later(() => { if (n === round && !busy) deal(); }, same ? 2200 : 1100);
-    }
-    P.forEach((p, i) => press(p.b, () => {
-      if (busy || p.b.disabled || g.paused || g.over) return;
-      if (same) { busy = true; round++; g.point(i, deal); } else { p.b.disabled = true; p.m.textContent = t('lose'); SFX.bad(); }
-    }));
-    deal();
-  }
-
   // ---------- ألعاب اللوحة ----------
   function turns(ui) {
     const m = [0, 1].map((i) => { const n = el('div', 'msg'); ui.z[i].append(face(i, 'idle'), n); return n; });
@@ -302,7 +284,7 @@
     grid.style.gridTemplateColumns = 'repeat(3,1fr)'; grid.style.width = fit(ui.mid, 1) + 'px';
     ui.mid.append(grid);
     const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-    let b, who, start = 0, busy;
+    let b, who, start = g.first, busy;
     const cells = Array.from({ length: 9 }, (_, i) => {
       const c = el('button', 'cell'); c.type = 'button'; grid.append(c);
       press(c, () => {
@@ -326,7 +308,7 @@
     const say = turns(ui), grid = el('div', 'grid c4'), W = 7, H = 6;
     grid.style.gridTemplateColumns = 'repeat(7,1fr)'; grid.style.width = fit(ui.mid, 7 / 6) + 'px';
     ui.mid.append(grid);
-    let b, who, start = 0, busy;
+    let b, who, start = g.first, busy;
     const cells = Array.from({ length: W * H }, (_, i) => {
       const c = el('button', 'cell'); c.type = 'button'; grid.append(c);
       press(c, () => drop(i % W));
@@ -366,7 +348,7 @@
     grid.style.gridTemplateColumns = 'repeat(4,1fr)'; grid.style.width = fit(ui.mid, 4 / 5) + 'px';
     ui.mid.append(grid);
     const deck = shuffle(['lion', 'panda', 'fox', 'frog', 'octopus', 'owl', 'pig', 'koala', 'whale', 'chick'].flatMap((x) => [x, x]));
-    let who = rnd(2), open = [], busy = false, left = 10;
+    let who = g.first, open = [], busy = false, left = 10;
     const pairs = [0, 0];
     say(who);
     deck.forEach((card) => {
@@ -393,7 +375,7 @@
     const size = fit(ui.mid, 1), gap = (size - 30) / N;
     board.style.width = board.style.height = size + 'px';
     ui.mid.append(board);
-    let who = rnd(2), taken = 0;
+    let who = g.first, taken = 0;
     const score = [0, 0], edges = {}, sq = [];
     const at = (n) => 15 + n * gap;
     const put = (node, x, y, w, h) => { Object.assign(node.style, { left: x + 'px', top: y + 'px' }); if (w) { node.style.width = w + 'px'; node.style.height = h + 'px'; } board.append(node); };
@@ -418,11 +400,13 @@
   }
 
   // ---------- ألعاب الساحة (رسم) ----------
-  function field(g) {
+  // pads: شريط لزر كل لاعب فوق الملعب وتحته حتى لا يغطي شيء اللعب
+  function field(g, pads) {
     arena.querySelectorAll('.zone').forEach((z) => z.remove());
     const bar = arena.querySelector('.bar'), top = el('div', 'mid'), cv = el('canvas');
-    bar.classList.add('side');
-        top.append(cv); arena.append(top, bar);
+    top.append(cv);
+    if (pads) arena.append(el('div', 'pstrip s2'), bar, top, el('div', 'pstrip s1'));
+    else { bar.classList.add('side'); arena.append(top, bar); }
     const W = top.clientWidth, H = top.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
     cv.width = W * d; cv.height = H * d;
     const c = cv.getContext('2d'); c.scale(d, d);
@@ -490,111 +474,99 @@
   }
 
   function hockey(g) {
-    const f = field(g), { c, W, H, target } = f, PR = Math.min(W, H) * .095, R = PR * .55, goal = W * .42, faces = [sprite(0), sprite(1)];
-    const home = [{ x: W / 2, y: H * .84 }, { x: W / 2, y: H * .16 }];
+    const f = field(g), { c, W, H, target } = f, PR = Math.min(W, H) * .1, R = PR * .5, goal = W * .46, faces = [sprite(0), sprite(1)];
+    const mx = 46, my = 24;   // حافة الطاولة
+    const home = [{ x: W / 2, y: H * .82 }, { x: W / 2, y: H * .18 }];
     const m = home.map((p) => ({ x: p.x, y: p.y, vx: 0, vy: 0 }));
-    let puck, busy;
-    const serve = (to) => { busy = false; puck = { x: W / 2, y: H / 2 + (to ? -1 : 1) * H * .14, vx: 0, vy: 0 }; };
+    let puck, busy, tail = [], sparks = [], flashT = 0, scorer = 0;
+    const serve = (to) => { busy = false; tail = []; puck = { x: W / 2, y: H / 2 + (to ? -1 : 1) * H * .13, vx: 0, vy: 0 }; };
+    const spark = (x, y, color) => { for (let k = 0; k < 7; k++) sparks.push({ x, y, vx: (Math.random() - .5) * 320, vy: (Math.random() - .5) * 320, t: .35, color }); };
+    const rr = (x, y, w, h, r, fill, stroke, lw) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } };
     g.loop((dt) => {
       if (dt) {
+        flashT -= dt;
         m.forEach((p, i) => {
           const q = target[i];
           if (!q) return;
-          const x = Math.max(PR, Math.min(W - PR, q.x)), y = i ? Math.max(PR, Math.min(H / 2 - PR, q.y)) : Math.max(H / 2 + PR, Math.min(H - PR, q.y));
+          const x = Math.max(mx + PR, Math.min(W - mx - PR, q.x)), y = i ? Math.max(my + PR, Math.min(H / 2 - PR, q.y)) : Math.max(H / 2 + PR, Math.min(H - my - PR, q.y));
           p.vx = (x - p.x) / dt; p.vy = (y - p.y) / dt; p.x = x; p.y = y;
         });
         if (puck) {
-          const steps = 4, h = dt / steps;
+          const steps = 5, h = dt / steps;
           for (let s = 0; s < steps && puck; s++) {
             puck.x += puck.vx * h; puck.y += puck.vy * h;
-            m.forEach((p) => {
+            m.forEach((p, i) => {
               const dx = puck.x - p.x, dy = puck.y - p.y, d = Math.hypot(dx, dy) || 1, min = PR + R;
               if (d >= min) return;
               const nx = dx / d, ny = dy / d;
               puck.x = p.x + nx * min; puck.y = p.y + ny * min;
               const rel = (puck.vx - p.vx) * nx + (puck.vy - p.vy) * ny;
-              if (rel < 0) { puck.vx -= 1.8 * rel * nx; puck.vy -= 1.8 * rel * ny; SFX.hit(); }
+              if (rel < 0) { puck.vx -= 1.85 * rel * nx; puck.vy -= 1.85 * rel * ny; SFX.hit(); spark(puck.x - nx * R, puck.y - ny * R, col(i)); }
             });
-            if (puck.x < R || puck.x > W - R) { puck.x = Math.max(R, Math.min(W - R, puck.x)); puck.vx *= -.92; }
-            const inGoal = Math.abs(puck.x - W / 2) < goal / 2;
-            if (!inGoal && (puck.y < R || puck.y > H - R)) { puck.y = Math.max(R, Math.min(H - R, puck.y)); puck.vy *= -.92; }
-            const max = H * 1.6, v = Math.hypot(puck.vx, puck.vy);
+            const inGoal = Math.abs(puck.x - W / 2) < goal / 2 - R * .4;
+            if (puck.x < mx + R || puck.x > W - mx - R) { puck.x = Math.max(mx + R, Math.min(W - mx - R, puck.x)); puck.vx *= -.92; spark(puck.x, puck.y, '#fff'); }
+            if (!inGoal && (puck.y < my + R || puck.y > H - my - R)) { puck.y = Math.max(my + R, Math.min(H - my - R, puck.y)); puck.vy *= -.92; spark(puck.x, puck.y, '#fff'); }
+            // القرص المحشور في زاوية يعود إلى الوسط قليلاً
+            const max = H * 1.55, v = Math.hypot(puck.vx, puck.vy);
             if (v > max) { puck.vx *= max / v; puck.vy *= max / v; }
-            if (!busy && (puck.y < -R || puck.y > H + R)) {
-              busy = true;
-              const who = puck.y < 0 ? 0 : 1; puck = null;
+            if (!busy && (puck.y < my - R || puck.y > H - my + R)) {
+              busy = true; flashT = .8;
+              const who = scorer = puck.y < H / 2 ? 0 : 1; spark(puck.x, who ? H - my : my, '#ffd23f'); puck = null;
               g.point(who, () => serve(1 - who));
             }
           }
-          if (puck) { puck.vx *= .996; puck.vy *= .996; }
+          if (puck) { puck.vx *= .995; puck.vy *= .995; tail.push({ x: puck.x, y: puck.y }); if (tail.length > 9) tail.shift(); }
         }
+        sparks = sparks.filter((p) => { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t > 0; });
       }
-      court(f);
-      c.fillStyle = '#000'; c.fillRect((W - goal) / 2, 0, goal, 8); c.fillRect((W - goal) / 2, H - 8, goal, 8);
-      m.forEach((p, i) => { disc(c, p.x, p.y, PR, col(i)); disc(c, p.x, p.y, PR * .72, '#fffaf2'); if (faces[i].complete) c.drawImage(faces[i], p.x - PR * .68, p.y - PR * .68, PR * 1.36, PR * 1.36); });
-      if (puck) disc(c, puck.x, puck.y, R, '#ffd23f');
+      // الطاولة: إطار خشبي، سطح فاتح، نصفان بلوني اللاعبين
+      c.fillStyle = '#3a2d6e'; c.fillRect(0, 0, W, H);
+      rr(mx - 14, my - 14, W - 2 * mx + 28, H - 2 * my + 28, 40, '#c98f55', ink, 5);
+      rr(mx, my, W - 2 * mx, H - 2 * my, 28, '#eafaff', ink, 4);
+      c.fillStyle = 'rgba(255,77,94,.13)'; c.fillRect(mx + 3, my + 3, W - 2 * mx - 6, H / 2 - my - 3);
+      c.fillStyle = 'rgba(47,155,255,.13)'; c.fillRect(mx + 3, H / 2, W - 2 * mx - 6, H / 2 - my - 3);
+      c.fillStyle = 'rgba(42,26,62,.08)'; for (let y = my + 20; y < H - my - 10; y += 26) for (let x = mx + 20; x < W - mx - 10; x += 26) c.fillRect(x, y, 3, 3);
+      c.strokeStyle = '#ff8fa3'; c.lineWidth = 5; c.beginPath(); c.moveTo(mx + 2, H / 2); c.lineTo(W - mx - 2, H / 2); c.stroke();
+      c.strokeStyle = '#7fd0ee'; c.beginPath(); c.arc(W / 2, H / 2, goal * .32, 0, 7); c.stroke();
+      [0, 1].forEach((i) => {
+        const y = i ? my : H - my;
+        c.strokeStyle = col(i); c.lineWidth = 4; c.beginPath(); c.arc(W / 2, y, goal * .62, i ? 0 : Math.PI, i ? Math.PI : 0); c.stroke();
+        rr(W / 2 - goal / 2, y - 15, goal, 30, 12, '#241844', col(i), 5);
+      });
+      tail.forEach((p, k) => { c.globalAlpha = k / 24; circle(c, p.x, p.y, R * (.4 + k / 16), '#ff9a3d'); }); c.globalAlpha = 1;
+      m.forEach((p, i) => {
+        c.fillStyle = 'rgba(30,15,50,.25)'; c.beginPath(); c.ellipse(p.x + 5, p.y + 9, PR, PR * .9, 0, 0, 7); c.fill();
+        disc(c, p.x, p.y, PR, col(i)); disc(c, p.x, p.y, PR * .76, '#fffaf2');
+        c.save(); c.translate(p.x, p.y); if (i) c.rotate(Math.PI); c.beginPath(); c.arc(0, 0, PR * .72, 0, 7); c.clip();
+        if (faces[i].complete && faces[i].naturalWidth) c.drawImage(faces[i], -PR * .7, -PR * .7, PR * 1.4, PR * 1.4);
+        c.restore();
+      });
+      if (puck) { disc(c, puck.x, puck.y, R, '#ff9a3d'); disc(c, puck.x, puck.y, R * .55, '#ffd23f'); }
+      sparks.forEach((p) => circle(c, p.x, p.y, 3 + p.t * 6, p.color));
+      if (flashT > 0) { c.globalAlpha = Math.min(.45, flashT); c.fillStyle = col(scorer); c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     });
     serve(rnd(2));
   }
 
-  // أثر الضوء: لا تصطدم بالجدار ولا بالأثر
-  function trail(g, ui) {
-    const P = [0, 1].map((i) => {
-      const box = el('div', 'turnbtns'), a = art(Art.icon.left, '', 'button'), b = art(Art.icon.right, '', 'button'); a.type = b.type = 'button';
-      box.append(a, b); ui.z[i].append(box); return [a, b];
-    });
-    const cv = el('canvas'); ui.mid.append(cv);
-    const W = ui.mid.clientWidth, H = ui.mid.clientHeight, S = 10, nx = Math.floor(W / S), ny = Math.floor(H / S);
-    cv.width = W; cv.height = H;
-    const c = cv.getContext('2d');
-    const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-    let bikes, used, acc, wait, alive;
-    function round() {
-      used = new Set(); acc = 0; wait = 1.2; alive = true;
-      bikes = [{ x: Math.floor(nx / 3), y: ny - 4, d: 0, turn: 0 }, { x: Math.floor(nx * 2 / 3), y: 3, d: 2, turn: 0 }];
-      c.fillStyle = '#2d2a5e'; c.fillRect(0, 0, W, H);
-      bikes.forEach(paint);
-    }
-    const paint = (b, i) => { used.add(b.x + ',' + b.y); c.fillStyle = col(i); c.fillRect(b.x * S + 1, b.y * S + 1, S - 2, S - 2); };
-    P.forEach((btn, i) => btn.forEach((n, k) => press(n, () => { if (bikes && !g.paused) bikes[i].turn = k ? 1 : -1; })));
-    g.loop((dt) => {
-      if (!alive || !dt) return;
-      if (wait > 0) { wait -= dt; return; }
-      acc += dt;
-      if (acc < .085) return;
-      acc = 0;
-      const next = bikes.map((b) => {
-        b.d = (b.d + b.turn + 4) % 4; b.turn = 0;
-        return { x: b.x + DIR[b.d][0], y: b.y + DIR[b.d][1] };
-      });
-      const clash = next[0].x === next[1].x && next[0].y === next[1].y;
-      const dead = next.map((p) => clash || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || used.has(p.x + ',' + p.y));
-      if (dead[0] || dead[1]) {
-        alive = false; SFX.bad();
-        if (dead[0] && dead[1]) g.later(round, 900); else g.point(dead[0] ? 1 : 0, round);
-        return;
-      }
-      bikes.forEach((b, i) => { b.x = next[i].x; b.y = next[i].y; paint(b, i); });
-    });
-    round();
-  }
-
   // ---------- القائمة ----------
-  const ACTION = window.ActionGames({ rnd, SFX, sprite, field, court, tr, holdText: tr(['اضغط', 'APPUIE', 'PRESS']) });
+  const H = { rnd, SFX, sprite, field: (g) => field(g, true), court, tr, el, art, face, press, shuffle, turns, fit, headSvg, icon: Art.icon, holdText: tr(['اضغط', 'APPUIE', 'PRESS']) };
+  const ACTION = window.ActionGames(H);
+  H.buttons = ACTION.buttons;
+  const X = window.ExtraGames(H);
   const GAMES = [...ACTION,
     { id: 'tug', goal: 3, layout: 'split', start: tug, name: ['شد الحبل', 'Tir à la corde', 'Tug of war'], help: ['اضغط بأسرع ما يمكن لتسحب العقدة نحوك.', 'Tape le plus vite possible pour tirer le nœud.', 'Tap as fast as you can to pull the knot to you.'] },
-    { id: 'reflex', goal: 5, layout: 'split', start: reflex, name: ['الأسرع', 'Réflexe', 'Reflex'], help: ['انتظر اللون الأخضر ثم اضغط. من يستعجل يمنح النقطة لخصمه.', 'Attends le vert puis tape. Trop tôt : point pour l’autre.', 'Wait for green, then tap. Too early gives the point away.'] },
+    X.chess,
     { id: 'math', goal: 5, layout: 'split', start: math, name: ['الحساب السريع', 'Calcul rapide', 'Quick math'], help: ['أول جواب صحيح يأخذ النقطة. الخطأ يقفلك.', 'La première bonne réponse marque. Une erreur te bloque.', 'First right answer scores. A mistake locks you out.'] },
-    { id: 'colors', goal: 5, layout: 'split', start: colors, name: ['فخ الألوان', 'Piège des couleurs', 'Colour trap'], help: ['اختر لون الحبر، لا ما تقوله الكلمة.', 'Choisis la couleur de l’encre, pas le mot.', 'Pick the ink colour, not what the word says.'] },
-    { id: 'odd', goal: 5, layout: 'split', start: odd, name: ['المختلف', 'L’intrus', 'Odd one out'], help: ['اضغط الرمز الذي لا يشبه الآخرين.', 'Tape le symbole différent des autres.', 'Tap the symbol that is not like the others.'] },
-    { id: 'twins', goal: 5, layout: 'split', start: twins, name: ['التوأم', 'Les jumeaux', 'Twins'], help: ['اضغط فقط حين تتطابق فاكهتك مع فاكهة خصمك.', 'Tape seulement quand les deux fruits sont pareils.', 'Tap only when both fruits are the same.'] },
+    X.darts,
+    X.moles,
+    X.basket,
     { id: 'hockey', goal: 5, layout: 'split', start: hockey, name: ['هوكي الطاولة', 'Air hockey', 'Air hockey'], help: ['حرّك مضربك بإصبعك وسجّل في مرمى خصمك.', 'Déplace ton palet et marque dans le but adverse.', 'Move your mallet and score in the other goal.'] },
     { id: 'pong', goal: 5, layout: 'split', start: pong, name: ['بينغ بونغ', 'Ping-pong', 'Ping pong'], help: ['حرّك مضربك يميناً ويساراً ولا تدع الكرة تمر.', 'Glisse ta raquette et ne laisse pas passer la balle.', 'Slide your paddle and don’t let the ball through.'] },
-    { id: 'trail', goal: 3, layout: 'ctl', start: trail, name: ['أثر الضوء', 'Traînée', 'Light trail'], help: ['استدر يميناً أو يساراً ولا تصطدم بالجدار أو بأي أثر.', 'Tourne et évite les murs et les traînées.', 'Turn and avoid the walls and the trails.'] },
-    { id: 'xo', goal: 3, layout: 'strip', start: xo, name: ['إكس أو', 'Morpion', 'Tic-tac-toe'], help: ['ثلاث علامات على خط واحد.', 'Aligne trois symboles.', 'Line up three marks.'] },
-    { id: 'four', goal: 2, layout: 'strip', start: four, name: ['أربعة تصطف', 'Puissance 4', 'Four in a row'], help: ['أسقط أقراصك وصفّ أربعة.', 'Fais tomber tes jetons et alignes-en quatre.', 'Drop your discs and line up four.'] },
-    { id: 'memory', goal: 6, layout: 'strip', start: memory, name: ['الذاكرة', 'Mémoire', 'Memory'], help: ['اقلب بطاقتين. من يجد زوجاً يلعب مرة أخرى.', 'Retourne deux cartes. Une paire : tu rejoues.', 'Flip two cards. A pair lets you play again.'] },
-    { id: 'boxes', goal: 9, layout: 'strip', start: boxes, name: ['المربعات', 'Les carrés', 'Dots and boxes'], help: ['ارسم خطاً في كل دور. من يغلق مربعاً يأخذه ويلعب ثانية.', 'Trace un trait. Fermer un carré fait rejouer.', 'Draw a line. Closing a box wins it and another turn.'] }
+    X.snake,
+    { id: 'xo', turns: true, goal: 3, layout: 'strip', start: xo, name: ['إكس أو', 'Morpion', 'Tic-tac-toe'], help: ['ثلاث علامات على خط واحد.', 'Aligne trois symboles.', 'Line up three marks.'] },
+    { id: 'four', turns: true, goal: 2, layout: 'strip', start: four, name: ['أربعة تصطف', 'Puissance 4', 'Four in a row'], help: ['أسقط أقراصك وصفّ أربعة.', 'Fais tomber tes jetons et alignes-en quatre.', 'Drop your discs and line up four.'] },
+    { id: 'memory', turns: true, goal: 6, layout: 'strip', start: memory, name: ['الذاكرة', 'Mémoire', 'Memory'], help: ['اقلب بطاقتين. من يجد زوجاً يلعب مرة أخرى.', 'Retourne deux cartes. Une paire : tu rejoues.', 'Flip two cards. A pair lets you play again.'] },
+    { id: 'boxes', turns: true, goal: 9, layout: 'strip', start: boxes, name: ['المربعات', 'Les carrés', 'Dots and boxes'], help: ['ارسم خطاً في كل دور. من يغلق مربعاً يأخذه ويلعب ثانية.', 'Trace un trait. Fermer un carré fait rejouer.', 'Draw a line. Closing a box wins it and another turn.'] }
   ];
 
   C.setLang(C.lang);
@@ -645,10 +617,12 @@
   GAMES.forEach((d) => {
     const b = el('button'); b.type = 'button'; b.dataset.id = d.id;
     b.append(art(Art.cover(d.id), '', 'i'), el('b', '', tr(d.name)));
+    b.style.setProperty('--n', $('list').children.length);
     b.addEventListener('click', () => { cup = null; open(d); });
     $('list').append(b);
   });
   $('cup').addEventListener('click', () => { cup = { wins: [0, 0] }; nextCup(); });
+  welcome();
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseMenu(); });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 })();

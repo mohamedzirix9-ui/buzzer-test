@@ -17,6 +17,7 @@ window.ActionGames = function (H) {
   function hero(c, p, i, r, face) {
     shadow(c, p.x, p.y, r); disc(c, p.x, p.y, r, COL[i], 4);
     c.save(); c.translate(p.x, p.y); if (i) c.rotate(Math.PI);
+    c.beginPath(); c.arc(0, 0, r - 2.5, 0, TAU); c.clip();
     if (face.complete && face.naturalWidth) c.drawImage(face, -r * .82, -r * .86, r * 1.64, r * 1.64);
     c.restore();
   }
@@ -31,7 +32,7 @@ window.ActionGames = function (H) {
       const up = () => { if (!held[i]) return; held[i] = false; b.classList.remove('down'); if (releases[i] && !g.paused && !g.over) releases[i](); };
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (g.paused || g.over) return; try { b.setPointerCapture(e.pointerId); } catch (x) {} held[i] = true; b.classList.add('down'); SFX.tap(); if (taps[i]) taps[i](); });
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
-      root.append(b); return b;
+      (root.querySelector('.pstrip.s' + (i + 1)) || root).append(b); return b;
     });
     return { held, nodes, onTap: (i, fn) => { taps[i] = fn; }, onRelease: (i, fn) => { releases[i] = fn; } };
   }
@@ -117,99 +118,162 @@ window.ActionGames = function (H) {
     });
   }
 
+  // شرر وانفجارات
+  function burst(list, x, y, colors, n, sp) { for (let k = 0; k < n; k++) { const a = Math.random() * TAU, v = sp * (.3 + Math.random()); list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .4 + Math.random() * .3, r: 3 + Math.random() * 5, color: colors[k % colors.length] }); } }
+  function bits(c, list, dt) {
+    return list.filter((p) => { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t <= 0) return false; disc(c, p.x, p.y, p.r * Math.min(1, p.t * 2.5), p.color, 0); return true; });
+  }
+
   // ---------- معركة الدبابات ----------
   function tanks(g) {
-    const f = field(g), { c, W, H: Hh } = f, r = Math.min(W, Hh) * .07, B = buttons(g, holdText);
-    const rocks = [[W * .22, Hh * .5, r * 1.3], [W * .78, Hh * .5, r * 1.3], [W * .5, Hh * .35, r], [W * .5, Hh * .65, r]];
-    let T, shots, busy, cool;
-    const reset = () => { busy = false; shots = []; cool = [0, 0]; T = [body(W / 2, Hh * .84, -Math.PI / 2), body(W / 2, Hh * .16, Math.PI / 2)]; };
+    const f = field(g), { c, W, H: Hh } = f, r = Math.min(W, Hh) * .062, B = buttons(g, holdText), faces = [sprite(0), sprite(1)];
+    const s = r * 1.5;
+    let T, shots, busy, cool, fx = [], shake = 0, walls;
+    const block = (x, y, hp) => ({ x: x - s / 2, y: y - s / 2, hp });
+    const reset = () => {
+      busy = false; shots = []; cool = [0, 0]; fx = [];
+      T = [body(W / 2, Hh - r * 2, -Math.PI / 2), body(W / 2, r * 2, Math.PI / 2)];
+      // صناديق خشبية تتكسر من ضربتين، وحجارة لا تتكسر. الخريطة متماثلة
+      walls = [block(W * .5, Hh * .5, 9), block(W * .5 - s, Hh * .5, 2), block(W * .5 + s, Hh * .5, 2), block(W * .1, Hh * .5, 9), block(W * .9, Hh * .5, 9)];
+      [[.28, .3], [.5, .27], [.72, .3]].forEach(([x, y]) => walls.push(block(W * x, Hh * y, 2), block(W * (1 - x), Hh * (1 - y), 2)));
+    };
     reset();
+    const inside = (w, x, y, pad) => x > w.x - pad && x < w.x + s + pad && y > w.y - pad && y < w.y + s + pad;
     [0, 1].forEach((i) => B.onTap(i, () => {
       if (busy || cool[i] > 0) return;
-      const t = T[i]; cool[i] = .7; SFX.go();
-      shots.push({ x: t.x + Math.cos(t.a) * r * 1.6, y: t.y + Math.sin(t.a) * r * 1.6, vx: Math.cos(t.a) * W * 1.15, vy: Math.sin(t.a) * W * 1.15, life: 1.7, by: i });
+      const t = T[i], dx = Math.cos(t.a), dy = Math.sin(t.a); cool[i] = .65; SFX.go();
+      shots.push({ x: t.x + dx * r * 1.6, y: t.y + dy * r * 1.6, vx: dx * W * 1.2, vy: dy * W * 1.2, life: 1.6, by: i });
+      burst(fx, t.x + dx * r * 1.7, t.y + dy * r * 1.7, ['#ffd23f', '#fff'], 6, 60);
     }));
     g.loop((dt) => {
+      if (dt) shake = Math.max(0, shake - dt);
       if (dt && !busy) {
         cool = cool.map((v) => v - dt);
         T.forEach((t, i) => {
           if (B.held[i]) { t.x += Math.cos(t.a) * W * .26 * dt; t.y += Math.sin(t.a) * W * .26 * dt; } else t.a += 2.4 * dt;
           t.x = clamp(t.x, r, W - r); t.y = clamp(t.y, r, Hh - r);
-          rocks.forEach(([x, y, rr]) => { const d = Math.hypot(t.x - x, t.y - y) || 1; if (d < rr + r) { t.x = x + (t.x - x) / d * (rr + r); t.y = y + (t.y - y) / d * (rr + r); } });
+          walls.forEach((w) => {
+            const nx = clamp(t.x, w.x, w.x + s), ny = clamp(t.y, w.y, w.y + s), d = Math.hypot(t.x - nx, t.y - ny);
+            if (d < r && d > 0) { t.x = nx + (t.x - nx) / d * r; t.y = ny + (t.y - ny) / d * r; }
+          });
         });
-        shots = shots.filter((s) => {
-          s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-          if (s.x < 6 || s.x > W - 6) { s.vx *= -1; s.x = clamp(s.x, 6, W - 6); }
-          if (s.y < 6 || s.y > Hh - 6) { s.vy *= -1; s.y = clamp(s.y, 6, Hh - 6); }
-          if (rocks.some(([x, y, rr]) => Math.hypot(s.x - x, s.y - y) < rr)) return false;
-          const hit = 1 - s.by;
-          if (!busy && Math.hypot(s.x - T[hit].x, s.y - T[hit].y) < r + 6) { busy = true; SFX.bad(); T[hit].dead = true; g.point(s.by, reset); return false; }
-          return s.life > 0;
+        shots = shots.filter((q) => {
+          q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
+          if (q.x < 6 || q.x > W - 6) { q.vx *= -1; q.x = clamp(q.x, 6, W - 6); }
+          if (q.y < 6 || q.y > Hh - 6) { q.vy *= -1; q.y = clamp(q.y, 6, Hh - 6); }
+          const w = walls.find((o) => inside(o, q.x, q.y, 5));
+          if (w) {
+            SFX.hit();
+            if (w.hp < 9 && --w.hp <= 0) { walls.splice(walls.indexOf(w), 1); burst(fx, q.x, q.y, ['#c98f55', '#8a5a3b'], 14, 150); }
+            else burst(fx, q.x, q.y, ['#ffd23f', '#fff'], 6, 100);
+            return false;
+          }
+          const hit = 1 - q.by;
+          if (!busy && Math.hypot(q.x - T[hit].x, q.y - T[hit].y) < r + 6) {
+            busy = true; SFX.bad(); T[hit].dead = true; shake = .45;
+            burst(fx, T[hit].x, T[hit].y, ['#ff9a3d', '#ffd23f', '#5d527a'], 34, 210); g.point(q.by, reset); return false;
+          }
+          return q.life > 0;
         });
       }
-      c.fillStyle = '#d9b06f'; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = 'rgba(120,80,30,.16)'; for (let k = 0; k < 60; k++) c.fillRect((k * 97) % W, (k * 61) % Hh, 9, 5);
-      rocks.forEach(([x, y, rr]) => { shadow(c, x, y, rr); disc(c, x, y, rr, '#8f8aa6'); disc(c, x - rr * .25, y - rr * .3, rr * .35, '#b7b3cb', 0); });
+      c.save();
+      if (shake > 0) c.translate((Math.random() - .5) * 12, (Math.random() - .5) * 12);
+      c.fillStyle = '#e5c07b'; c.fillRect(-10, -10, W + 20, Hh + 20);
+      for (let y = 0; y * 48 < Hh; y++) for (let x = 0; x * 48 < W; x++) if ((x + y) % 2) { c.fillStyle = 'rgba(150,100,40,.1)'; c.fillRect(x * 48, y * 48, 48, 48); }
+      c.fillStyle = '#5fae55'; for (let k = 0; k < 14; k++) { const x = (k * 173 + 30) % W, y = (k * 251 + 60) % Hh; [-7, 0, 7].forEach((d) => disc(c, x + d, y - (d ? 0 : 5), 6, '#6cc261', 0)); }
+      walls.forEach((w) => {
+        box(c, w.x, w.y + 5, s, s - 2, 7, w.hp > 8 ? '#5d5878' : '#8a5a3b');
+        box(c, w.x, w.y - 2, s, s - 2, 7, w.hp > 8 ? '#a7a2c0' : '#d9a066');
+        c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath();
+        if (w.hp > 8) { c.moveTo(w.x + 6, w.y + s * .45); c.lineTo(w.x + s - 6, w.y + s * .45); }
+        else { c.moveTo(w.x + 6, w.y + 4); c.lineTo(w.x + s - 6, w.y + s - 10); c.moveTo(w.x + s - 6, w.y + 4); c.lineTo(w.x + 6, w.y + s - 10); }
+        if (w.hp === 1) { c.moveTo(w.x + s * .5, w.y - 2); c.lineTo(w.x + s * .35, w.y + s * .4); c.lineTo(w.x + s * .6, w.y + s * .7); }
+        c.stroke();
+      });
       T.forEach((t, i) => {
         shadow(c, t.x, t.y, r * 1.2);
         c.save(); c.translate(t.x, t.y); c.rotate(t.a);
-        box(c, -r * 1.15, -r * 1.05, r * 2.3, r * .55, 5, '#4a3f66'); box(c, -r * 1.15, r * .5, r * 2.3, r * .55, 5, '#4a3f66');
-        box(c, -r, -r * .7, r * 2, r * 1.4, 8, COL[i]); box(c, r * .2, -r * .2, r * 1.5, r * .4, 4, '#fff'); disc(c, 0, 0, r * .55, t.dead ? '#444' : COL[i]);
+        [-r * 1.1, r * .55].forEach((y) => { box(c, -r * 1.2, y, r * 2.4, r * .55, 6, '#4a3f66'); c.fillStyle = '#7b6fa3'; for (let k = 0; k < 5; k++) c.fillRect(-r + k * r * .48, y + 3, 4, r * .55 - 6); });
+        box(c, -r, -r * .72, r * 2, r * 1.44, 10, t.dead ? '#555' : COL[i]); box(c, r * .5, -r * .18, r * 1.2, r * .36, 4, '#fff'); box(c, r * 1.55, -r * .26, r * .25, r * .52, 3, INK);
+        c.rotate(Math.PI / 2);
+        disc(c, 0, 0, r * .68, '#fffaf2');
+        c.beginPath(); c.arc(0, 0, r * .62, 0, TAU); c.clip();
+        if (faces[i].complete && faces[i].naturalWidth) c.drawImage(faces[i], -r * .62, -r * .62, r * 1.24, r * 1.24);
         c.restore();
       });
-      shots.forEach((s) => disc(c, s.x, s.y, 6, '#ffd23f', 2.5));
+      shots.forEach((q) => { disc(c, q.x - q.vx * .025, q.y - q.vy * .025, 4, 'rgba(255,154,61,.7)', 0); disc(c, q.x, q.y, 6.5, '#ffd23f', 2.5); });
+      fx = bits(c, fx, dt);
+      c.restore();
     });
   }
 
   // ---------- سباق السيارات ----------
   function race(g) {
-    const f = field(g), { c, W, H: Hh } = f, B = buttons(g, holdText), cx = W / 2, cy = Hh / 2;
-    const rx = [W * .34, W * .22], ry = [Hh * .37, Hh * .29];
-    // المسار بيضوي مستطيل: مستقيمان طويلان ومنعطفان
-    const path = (i) => {
-      const a = rx[i], s = ry[i] - a, len = 4 * s + TAU * a;
+    const f = field(g), { c, W, H: Hh } = f, B = buttons(g, holdText), cx = W / 2, cy = Hh / 2, faces = [sprite(0), sprite(1)];
+    const road = Math.min(W * .135, 70), a0 = Math.min(W / 2 - road / 2 - 14, Hh * .36), a1 = a0 - road;
+    const s = Math.max(0, Hh / 2 - a0 - road / 2 - 16);   // نصف طول المستقيم، مشترك بين المسارين
+    const path = (a) => {
+      const len = 4 * s + TAU * a;
       return { len, at(d) {
         d = ((d % len) + len) % len;
-        if (d < 2 * s) return { x: cx + a, y: cy + s - d, ang: -Math.PI / 2, turn: false };
-        d -= 2 * s;
+        if (d < s) return { x: cx + a, y: cy - d, ang: -Math.PI / 2, turn: false };
+        d -= s;
         if (d < Math.PI * a) { const t = d / a; return { x: cx + a * Math.cos(t), y: cy - s - a * Math.sin(t), ang: -Math.PI / 2 - t, turn: true }; }
         d -= Math.PI * a;
         if (d < 2 * s) return { x: cx - a, y: cy - s + d, ang: Math.PI / 2, turn: false };
         d -= 2 * s;
-        const t = d / a; return { x: cx - a * Math.cos(t), y: cy + s + a * Math.sin(t), ang: Math.PI / 2 - t, turn: true };
+        if (d < Math.PI * a) { const t = d / a; return { x: cx - a * Math.cos(t), y: cy + s + a * Math.sin(t), ang: Math.PI / 2 - t, turn: true }; }
+        d -= Math.PI * a;
+        return { x: cx + a, y: cy + s - d, ang: -Math.PI / 2, turn: false };
       } };
     };
-    const lanes = [path(0), path(1)];
+    const lanes = [path(a0), path(a1)];
     const cars = [0, 1].map(() => ({ d: 0, v: 0, spin: 0, lap: 0 }));
-    let wait = 1.5;
+    let wait = .5, fx = [];
+    const oval = (a) => { c.beginPath(); c.roundRect(cx - a, cy - s - a, 2 * a, 2 * (s + a), a); };
     g.loop((dt) => {
       if (dt) {
         if (wait > 0) wait -= dt;
         else cars.forEach((car, i) => {
+          const p = lanes[i].at(car.d);
           if (car.spin > 0) { car.spin -= dt; return; }
-          const L = lanes[i], top = L.len * .52, safe = L.len * .30;
+          const L = lanes[i], top = L.len * .5, safe = L.len * .3;
           car.v = clamp(car.v + (B.held[i] ? L.len * .34 : -L.len * .5) * dt, 0, top);
           car.d += car.v * dt;
-          // السرعة الزائدة في المنعطف تقلب السيارة
-          if (L.at(car.d).turn && car.v > safe) { car.spin = 1.1; car.v = 0; SFX.bad(); }
+          if (car.v > safe * .85 && Math.random() < .5) burst(fx, p.x - Math.cos(p.ang) * road * .5, p.y - Math.sin(p.ang) * road * .5, ['rgba(255,255,255,.75)'], 1, 30);
+          if (L.at(car.d).turn && car.v > safe) { car.spin = 1.1; car.v = 0; SFX.bad(); burst(fx, p.x, p.y, ['#ddd', '#ff9a3d'], 16, 130); }
           const lap = Math.floor(car.d / L.len);
           if (lap > car.lap && !g.over) { car.lap = lap; g.point(i); }
         });
       }
       c.fillStyle = '#5ecb6b'; c.fillRect(0, 0, W, Hh);
-      for (let k = 0; k < 40; k++) disc(c, (k * 131) % W, (k * 89) % Hh, 4, 'rgba(30,110,50,.3)', 0);
-      const trace = (i) => { c.beginPath(); for (let k = 0; k <= 160; k++) { const p = lanes[i].at(lanes[i].len * k / 160); k ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); } };
-      const road = (rx[0] - rx[1]) * .92;
-      [0, 1].forEach((i) => { trace(i); c.lineWidth = road + 8; c.strokeStyle = INK; c.stroke(); });
-      [0, 1].forEach((i) => { trace(i); c.lineWidth = road; c.strokeStyle = '#6d6789'; c.stroke(); trace(i); c.setLineDash([12, 16]); c.lineWidth = 3; c.strokeStyle = COL[i]; c.stroke(); c.setLineDash([]); });
-      for (let k = 0; k < 8; k++) { const x = cx + rx[1] - road / 2 + k * (rx[0] - rx[1] + road) / 8; c.fillStyle = k % 2 ? INK : '#fff'; c.fillRect(x, cy - 7, (rx[0] - rx[1] + road) / 8, 7); c.fillStyle = k % 2 ? '#fff' : INK; c.fillRect(x, cy, (rx[0] - rx[1] + road) / 8, 7); }
+      c.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < Hh; y += 60) c.fillRect(0, y, W, 30);
+      const mid = (a0 + a1) / 2;
+      oval(mid); c.lineWidth = road * 2 + 22; c.strokeStyle = INK; c.stroke();
+      c.lineWidth = road * 2 + 15; c.strokeStyle = '#fff'; c.stroke();
+      c.setLineDash([16, 16]); c.strokeStyle = '#ff5263'; c.stroke(); c.setLineDash([]);
+      c.lineWidth = road * 2; c.strokeStyle = '#6d6789'; c.stroke();
+      c.setLineDash([14, 14]); c.lineWidth = 4; c.strokeStyle = '#ffd23f'; c.stroke(); c.setLineDash([]);
+      // داخل الحلبة: بركة وأشجار
+      const inR = a1 - road / 2 - 14;
+      if (inR > 18) {
+        c.beginPath(); c.ellipse(cx, cy + s * .35, inR * .62, inR * .45, 0, 0, TAU); c.fillStyle = '#6fd3f0'; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
+        [[-.35, -.75], [.4, -.6], [0, .95]].forEach(([x, y]) => { const X = cx + x * inR, Y = cy + y * (inR * .7 + s * .5); box(c, X - 4, Y, 8, 16, 3, '#8a5a3b'); disc(c, X, Y - 6, 16, '#2f9a4a'); disc(c, X - 4, Y - 11, 6, '#4cc05f', 0); });
+      }
+      const fx0 = cx + a1 - road / 2, fw = 2 * road / 8;
+      for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? INK : '#fff'; c.fillRect(fx0 + k * fw, cy - 8, fw, 8); c.fillStyle = k % 2 ? '#fff' : INK; c.fillRect(fx0 + k * fw, cy, fw, 8); }
       cars.forEach((car, i) => {
-        const p = lanes[i].at(car.d), w = road * .9, h = road * .55;
+        const p = lanes[i].at(car.d), w = road * .92, h = road * .6;
         c.save(); c.translate(p.x, p.y); c.rotate(p.ang + (car.spin > 0 ? car.spin * 14 : 0));
-        [[-w * .32, -h * .65], [w * .2, -h * .65], [-w * .32, h * .35], [w * .2, h * .35]].forEach(([x, y]) => box(c, x, y, w * .22, h * .3, 3, INK));
-        box(c, -w / 2, -h / 2, w, h, h * .35, COL[i]); box(c, -w * .05, -h * .32, w * .26, h * .64, 5, '#d7f1ff');
+        [[-w * .36, -h * .66], [w * .16, -h * .66], [-w * .36, h * .34], [w * .16, h * .34]].forEach(([x, y]) => box(c, x, y, w * .24, h * .32, 3, INK));
+        box(c, -w / 2, -h / 2, w, h, h * .4, COL[i]); box(c, w * .24, -h * .34, w * .14, h * .68, 4, '#d7f1ff');
+        c.rotate(Math.PI / 2);
+        disc(c, 0, w * .06, h * .4, '#fffaf2', 2.5);
+        c.beginPath(); c.arc(0, w * .06, h * .38, 0, TAU); c.clip();
+        if (faces[i].complete && faces[i].naturalWidth) c.drawImage(faces[i], -h * .4, w * .06 - h * .4, h * .8, h * .8);
         c.restore();
       });
+      fx = bits(c, fx, dt);
     });
   }
 
@@ -270,55 +334,87 @@ window.ActionGames = function (H) {
 
   // ---------- ضربات الجزاء ----------
   function penalty(g) {
-    const f = field(g), { c, W, H: Hh } = f, B = buttons(g, holdText), r = Math.min(W, Hh) * .085, goal = W * .7, gy = Hh * .2;
+    const f = field(g), { c, W, H: Hh } = f, B = buttons(g, holdText), r = Math.min(W, Hh) * .08, goal = W * .76;
     const faces = [sprite(0), sprite(1)];
-    let shooter = rnd(2), s;
-    function reset() { s = { aim: 0, dir: 1, keep: 0, kdir: 1, dive: null, shot: null, done: false, msg: 0 }; }
+    const top = Hh * .12, line = Hh * .36, spot = Hh * .76;   // العارضة، خط المرمى، نقطة الجزاء
+    const word = { goal: tr(['هدف!', 'BUT !', 'GOAL!']), save: tr(['تصدّى!', 'Arrêt !', 'Saved!']), miss: tr(['خارج!', 'À côté !', 'Wide!']) };
+    let shooter = g.first, s, fx = [];
+    function labels() {
+      B.nodes[shooter].textContent = tr(['سدّد', 'TIRE', 'SHOOT']); B.nodes[1 - shooter].textContent = tr(['ارتمِ', 'PLONGE', 'DIVE']);
+    }
+    function reset() { s = { aim: 0, dir: 1, keep: 0, kdir: 1, dive: null, shot: null, done: false, res: '', age: 0 }; labels(); }
     reset();
     const next = () => { shooter = 1 - shooter; reset(); };
     [0, 1].forEach((i) => B.onTap(i, () => {
       if (s.done) return;
-      if (i === shooter) { if (!s.shot) { s.shot = { x: W / 2, y: Hh * .72, tx: W / 2 + s.aim * goal * .62, t: 0 }; SFX.hit(); } }
+      if (i === shooter) { if (!s.shot) { s.shot = { x: W / 2, y: spot, tx: W / 2 + s.aim * goal * .6, t: 0 }; SFX.hit(); } }
       else if (s.dive === null) s.dive = s.kdir;
     }));
     g.loop((dt) => {
+      if (dt && s.done) s.age += dt;
       if (dt && !s.done) {
         if (!s.shot) { s.aim += s.dir * dt * 1.5; if (Math.abs(s.aim) > 1) { s.aim = Math.sign(s.aim); s.dir *= -1; } }
-        if (s.dive === null) { s.keep += s.kdir * dt * .9; if (Math.abs(s.keep) > .62) { s.keep = .62 * Math.sign(s.keep); s.kdir *= -1; } }
-        else s.keep = clamp(s.keep + s.dive * dt * 2.3, -1, 1);
+        if (s.dive === null) { s.keep += s.kdir * dt * .9; if (Math.abs(s.keep) > .6) { s.keep = .6 * Math.sign(s.keep); s.kdir *= -1; } }
+        else s.keep = clamp(s.keep + s.dive * dt * 2.3, -.92, .92);
         const b = s.shot;
         if (b) {
           b.t += dt * 2.1;
-          const k = Math.min(1, b.t), kx = W / 2 + s.keep * goal / 2;
-          b.x = W / 2 + (b.tx - W / 2) * k; b.y = Hh * .72 + (gy + 34 - Hh * .72) * k;
-          if (b.y < gy + r * 2.6 && Math.abs(b.x - kx) < r * 1.35) { s.done = true; SFX.bad(); g.later(next, 1300); }
+          const k = Math.min(1, b.t), kx = W / 2 + s.keep * goal / 2, end = line - 26;
+          b.x = W / 2 + (b.tx - W / 2) * k; b.y = spot + (end - spot) * k;
+          if (b.y < line + r * .6 && Math.abs(b.x - kx) < r * 1.45) { s.done = true; s.res = 'save'; SFX.bad(); g.later(next, 1500); }
           else if (k >= 1) {
             s.done = true;
-            if (Math.abs(b.x - W / 2) < goal / 2) g.point(shooter, next); else { SFX.bad(); g.later(next, 1300); }
+            if (Math.abs(b.x - W / 2) < goal / 2 - 4) { s.res = 'goal'; burst(fx, b.x, b.y, ['#ffd23f', '#fff', COL[shooter]], 40, 220); g.point(shooter, next); }
+            else { s.res = 'miss'; SFX.bad(); g.later(next, 1500); }
           }
         }
       }
       c.save();
       // الملعب يدور ليكون المرمى دائماً أمام المسدد
       if (shooter === 1) { c.translate(W, Hh); c.rotate(Math.PI); }
-      c.fillStyle = '#4cc05f'; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = 'rgba(255,255,255,.09)'; for (let y = 0; y < Hh; y += 80) c.fillRect(0, y, W, 40);
-      c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(W * .06, gy, W * .88, Hh * .34); c.beginPath(); c.arc(W / 2, Hh * .72, 7, 0, TAU); c.fillStyle = '#fff'; c.fill();
-      box(c, (W - goal) / 2, gy - 34, goal, 38, 6, '#eef4ff');
-      c.strokeStyle = 'rgba(42,26,62,.25)'; c.lineWidth = 1.5; for (let x = (W - goal) / 2 + 14; x < (W + goal) / 2; x += 16) { c.beginPath(); c.moveTo(x, gy - 34); c.lineTo(x, gy + 4); c.stroke(); }
-      const keeper = { x: W / 2 + s.keep * goal / 2, y: gy + 30 }, kc = 1 - shooter;
-      box(c, keeper.x - r * 1.35, keeper.y - 9, r * 2.7, 18, 9, COL[kc]);
-      hero(c, keeper, kc, r * .9, faces[kc]);
-      hero(c, { x: W / 2 - r * 1.5, y: Hh * .79 }, shooter, r, faces[shooter]);
-      if (!s.shot) arrow(c, W / 2, Hh * .72, Math.atan2(gy - Hh * .72, s.aim * goal * .62), 22, Hh * .15, '#ffd23f');
-      const b = s.shot || { x: W / 2, y: Hh * .72 };
-      shadow(c, b.x, b.y, r * .55); disc(c, b.x, b.y, r * .55, '#fff'); disc(c, b.x, b.y, r * .2, INK, 0);
+      c.fillStyle = '#4a3a8c'; c.fillRect(0, 0, W, top + 30);
+      for (let row = 0; row < 4; row++) for (let x = (row % 2) * 9 + 6; x < W; x += 18) disc(c, x, 12 + row * 17 + (s.res === 'goal' ? Math.sin(s.age * 14 + x) * 4 : 0), 6.5, ['#ffd23f', '#ff5263', '#4f8ff7', '#3ddc75', '#fffaf2'][(x + row * 7) % 5], 1.5);
+      c.fillStyle = '#4cc05f'; c.fillRect(0, top + 30, W, Hh);
+      c.fillStyle = 'rgba(255,255,255,.09)'; for (let y = top + 30; y < Hh; y += 70) c.fillRect(0, y, W, 35);
+      c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, line); c.lineTo(W, line); c.stroke(); c.strokeRect(W * .08, line, W * .84, Hh * .24);
+      disc(c, W / 2, spot, 7, '#fff', 0);
+      const gx = (W - goal) / 2;
+      c.fillStyle = 'rgba(30,15,50,.35)'; c.fillRect(gx, top, goal, line - top);
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath();
+      for (let x = gx + 16; x < gx + goal; x += 16) { c.moveTo(x, top); c.lineTo(x, line); }
+      for (let y = top + 16; y < line; y += 16) { c.moveTo(gx, y); c.lineTo(gx + goal, y); }
+      c.stroke();
+      c.lineCap = 'butt'; [[INK, 14], ['#fff', 8]].forEach(([col_, w]) => { c.strokeStyle = col_; c.lineWidth = w; c.beginPath(); c.moveTo(gx, line); c.lineTo(gx, top); c.lineTo(gx + goal, top); c.lineTo(gx + goal, line); c.stroke(); });
+      // الحارس: جسم وقفازان، ويميل عند الارتماء
+      const kc = 1 - shooter, kx = W / 2 + s.keep * goal / 2;
+      c.save(); c.translate(kx, line - r * .5); c.rotate((s.dive || 0) * Math.min(1, Math.abs(s.keep)) * .9);
+      [-1, 1].forEach((d) => { c.strokeStyle = INK; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(d * r * .5, -r * .1); c.lineTo(d * r * 1.35, -r * .75); c.stroke(); c.strokeStyle = COL[kc]; c.lineWidth = 7; c.stroke(); disc(c, d * r * 1.45, -r * .85, r * .34, '#fffaf2'); });
+      box(c, -r * .62, -r * .2, r * 1.24, r * 1.15, 10, COL[kc]);
+      disc(c, 0, -r * .75, r * .72, '#fffaf2');
+      c.beginPath(); c.arc(0, -r * .75, r * .66, 0, TAU); c.clip();
+      if (faces[kc].complete && faces[kc].naturalWidth) c.drawImage(faces[kc], -r * .68, -r * 1.43, r * 1.36, r * 1.36);
+      c.restore();
+      const me = { x: W / 2 - r * 1.7, y: spot + r * 1.1 };
+      shadow(c, me.x, me.y, r); disc(c, me.x, me.y, r, COL[shooter], 4);
+      c.save(); c.beginPath(); c.arc(me.x, me.y, r - 3, 0, TAU); c.clip(); if (faces[shooter].complete && faces[shooter].naturalWidth) c.drawImage(faces[shooter], me.x - r * .82, me.y - r * .86, r * 1.64, r * 1.64); c.restore();
+      if (!s.shot) arrow(c, W / 2, spot, Math.atan2(line - 26 - spot, s.aim * goal * .6), 24, Hh * .16, '#ffd23f');
+      const b = s.shot || { x: W / 2, y: spot, t: 0 }, br = r * (.6 - Math.min(1, b.t || 0) * .18);
+      shadow(c, b.x, b.y, br); disc(c, b.x, b.y, br, '#fff');
+      const spin = (b.t || 0) * 9;
+      for (let k = 0; k < 5; k++) disc(c, b.x + Math.cos(spin + k * 1.257) * br * .62, b.y + Math.sin(spin + k * 1.257) * br * .62, br * .17, INK, 0);
+      disc(c, b.x, b.y, br * .26, INK, 0);
+      fx = bits(c, fx, dt);
+      if (s.res) {
+        const k = Math.min(1, s.age * 5);
+        c.translate(W / 2, Hh * .54); c.scale(k, k); c.font = '900 56px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
+        c.lineJoin = 'round'; c.lineWidth = 12; c.strokeStyle = INK; c.strokeText(word[s.res], 0, 0); c.fillStyle = s.res === 'goal' ? '#ffd23f' : '#fff'; c.fillText(word[s.res], 0, 0);
+      }
       c.restore();
     });
   }
 
   const G = (id, goal, start, name, help) => ({ id, goal, start, name, help, layout: 'split' });
-  return [
+  const list = [
     G('sumo', 3, sumo, ['سومو', 'Sumo', 'Sumo'], ['اضغط لتندفع في اتجاه السهم وادفع خصمك خارج الحلبة.', 'Maintiens pour foncer dans le sens de la flèche et pousse l’autre dehors.', 'Hold to charge where your arrow points and push the other out.']),
     G('soccer', 3, soccer, ['كرة القدم', 'Football', 'Soccer'], ['اضغط لتجري في اتجاه السهم وسجّل في مرمى خصمك.', 'Maintiens pour courir et marque dans le but adverse.', 'Hold to run and score in the other goal.']),
     G('tanks', 3, tanks, ['الدبابات', 'Chars', 'Tanks'], ['لمسة تطلق النار، والضغط المستمر يقدّم دبابتك.', 'Touche pour tirer, maintiens pour avancer.', 'Tap to fire, hold to drive.']),
@@ -326,4 +422,7 @@ window.ActionGames = function (H) {
     G('golf', 3, golf, ['الغولف', 'Mini-golf', 'Mini golf'], ['اضغط لتشحن الضربة حين يشير السهم للحفرة ثم اترك.', 'Maintiens pour charger quand la flèche vise le trou, puis lâche.', 'Hold to charge when the arrow points at the hole, then let go.']),
     G('penalty', 3, penalty, ['ضربات الجزاء', 'Penalty', 'Penalty'], ['المسدد يلمس ليسدد، والحارس يلمس ليرتمي.', 'Le tireur touche pour tirer, le gardien pour plonger.', 'Shooter taps to shoot, keeper taps to dive.'])
   ];
+  list[list.length - 1].turns = true;
+  list.buttons = buttons;
+  return list;
 };

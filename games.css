@@ -170,3 +170,69 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .bar.side .score span{font-size:.6rem;white-space:nowrap}
 .bar.side .round{width:34px;height:34px;box-shadow:none;border-width:2.5px}
 .bar.side .ic{width:18px;height:18px}
+
+/* شريط زر كل لاعب في ألعاب الحركة */
+.pstrip{flex:0 0 96px;display:flex;padding:10px 16px 14px;background:var(--p1);border-top:3px solid var(--ink);position:relative;z-index:3}
+.pstrip.s2{background:var(--p2);border-top:0;border-bottom:3px solid var(--ink);padding:14px 16px 10px}
+.pstrip .fire{position:static;width:100%;height:100%;border-radius:26px;background:var(--paper);color:var(--ink);text-shadow:none;box-shadow:0 7px 0 var(--ink);border-width:4px;font-size:1.5rem;opacity:1;unicode-bidi:plaintext}
+.pstrip.s2 .fire{transform:rotate(180deg);box-shadow:0 -7px 0 var(--ink)}
+.pstrip .fire.down{background:var(--sun);box-shadow:0 2px 0 var(--ink);translate:0 5px}
+.pstrip.s2 .fire.down{box-shadow:0 -2px 0 var(--ink)}
+/* الشطرنج */
+[data-game=chess] .zone{background:var(--me)!important}
+[data-game=chess] .mid{background:radial-gradient(circle at 50% 50%,#8a6dff,#4a35b0)}
+.chess{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);direction:ltr;border:4px solid var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 8px 0 var(--ink)}
+.sq{position:relative;border:0;padding:1px;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.sq.light{background:#fff1d0}.sq.dark{background:#c9976a}
+.sq.last{box-shadow:inset 0 0 0 40px rgba(255,210,63,.45)}
+.sq.sel{background:var(--sun)}
+.sq.check{background:radial-gradient(circle,#ff2440 30%,#ff9aa6 75%)}
+.sq svg{width:100%;height:100%;pointer-events:none}.sq svg.pc1{transform:rotate(180deg)}
+.sq.to::after{content:'';position:absolute;width:32%;height:32%;border-radius:50%;background:#2bbd5f;border:2px solid var(--ink);pointer-events:none}
+.sq.to:has(svg)::after{width:86%;height:86%;background:transparent;border:4px solid #2bbd5f}
+.sq.landed svg{animation:land .3s ease-out}
+@keyframes land{0%{scale:1.45}100%{scale:1}}
+.promo{position:absolute;z-index:5;display:flex;gap:8px;padding:12px;background:var(--paper);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);animation:boing .25s ease-out}
+.promo.pc1{transform:rotate(180deg)}
+.promo button{width:64px;height:64px;border-radius:14px;border:3px solid var(--ink);background:#fff;padding:4px}
+.taken{display:flex;flex-wrap:wrap;justify-content:center;max-width:150px;direction:ltr}.taken i{width:20px;height:20px}.taken svg{width:100%;height:100%}
+[data-game=chess] .zone.strip .msg{font-size:.9rem;padding:1px 10px}
+/* صيد الفئران */
+[data-game=moles] .zone{background:linear-gradient(#69c95a,#4aa944)!important;box-shadow:inset 0 0 0 5px var(--me)}
+.holes{flex:1;min-height:0;width:min(100%,400px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;direction:ltr}
+.hole{position:relative;border:0;background:transparent;padding:0;overflow:hidden;min-height:0}
+.hole::before{content:'';position:absolute;left:8%;right:8%;bottom:4%;height:36%;border-radius:50%;background:#4a2f22;border:3px solid var(--ink)}
+.hole span{position:absolute;left:0;right:0;top:4%;bottom:16%;translate:0 112%;transition:translate .12s;pointer-events:none}
+.hole.up span{translate:0 0}
+.hole span svg{width:100%;height:100%}
+.hole.hit{animation:boing .3s ease-out;filter:brightness(1.4)}
+.hole.boom{animation:shake .3s;background:radial-gradient(circle,#ffd23f 0 30%,#ff5263 50%,transparent 70%)}
+@keyframes shake{25%{translate:-6px 0}75%{translate:6px 0}}
+/* ستارة الدخول */
+.welcome{position:fixed;inset:0;z-index:30;overflow:hidden;animation:leave .45s ease-in 1.4s forwards}
+.welcome .half{position:absolute;left:0;right:0;height:50%;animation:slidein .4s ease-out both}
+.welcome .half.a{top:0;background:var(--p2);border-bottom:5px solid var(--ink);--y:-100%}
+.welcome .half.b{bottom:0;background:var(--p1);border-top:5px solid var(--ink);--y:100%}
+.welcome .av{position:absolute;left:50%;width:150px;height:150px;margin-left:-75px;animation:pop2 .5s cubic-bezier(.2,1.6,.4,1) .3s both}
+.welcome .av.w1{bottom:18%}.welcome .av.w2{top:18%}
+.welcome h2{position:absolute;top:50%;left:50%;translate:-50% -50%;white-space:nowrap;background:var(--sun);color:var(--ink);border:4px solid var(--ink);border-radius:22px;padding:10px 26px;font-size:2rem;font-weight:900;box-shadow:0 7px 0 var(--ink);animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .55s both}
+@keyframes slidein{from{translate:0 var(--y)}}
+@keyframes pop2{from{scale:0;rotate:-180deg}}
+@keyframes stamp{from{scale:3;opacity:0}}
+@keyframes leave{to{opacity:0;scale:1.25;visibility:hidden}}
+#menu.enter #list button{animation:rise .5s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:calc(1.45s + var(--n) * 55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.7)}}
+/* دخول كل لعبة */
+.veil:not(.open) .zone>*{animation:rise .45s cubic-bezier(.2,1.5,.4,1) backwards}
+.veil:not(.open) .zone>:nth-child(2){animation-delay:.07s}.veil:not(.open) .zone>:nth-child(3){animation-delay:.14s}.veil:not(.open) .zone>:nth-child(4){animation-delay:.2s}.veil:not(.open) .zone>:nth-child(n+5){animation-delay:.26s}
+.veil:not(.open) .cover{animation-name:drop}
+@keyframes drop{from{transform:translateY(-60px) rotate(-12deg) scale(.6);opacity:0}}
+.veil.open .zone{justify-content:space-evenly;transition:filter .1s}
+.veil.open .av.big2{animation:pop2 .45s cubic-bezier(.2,1.6,.4,1) both}
+.veil.open .av.theirs{width:64px;height:64px}
+.veil.roll .zone:not(.lit){filter:brightness(.55)}
+.veil.roll .zone.lit .av.mine{outline:7px solid var(--sun);outline-offset:4px}
+.veil h2.count{font-size:2.4rem}
+.veil.cd h2.count{font-size:5.5rem;line-height:1;color:var(--sun)}
+.veil h2.tick{animation:stamp .35s ease-out}
+@media (prefers-reduced-motion:reduce){.welcome{display:none}.veil .zone>*,#menu.enter #list button{animation:none!important}}
