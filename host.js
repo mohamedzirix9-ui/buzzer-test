@@ -616,6 +616,8 @@
     b.addEventListener('click', fn);
     return b;
   }
+  // النص بدون الرمز الذي في أوله
+  const noEmoji = (s) => s.replace(/^[^\p{L}]+/u, '');
   function row(...kids) { const r = C.el('div', 'cols'); r.append(...kids); return r; }
 
   function renderActions() {
@@ -641,11 +643,9 @@
       const s = button('primary big', t('start'), start, 'play');
       s.id = 'startBtn';
       a.appendChild(row(m, s, undoBtn));
-      const wg = button('small', Extra.T('wager') + (isLast() ? ' ✨' : ''), startWager); wg.id = 'wagerBtn';
-      const rv = button('small', Extra.T('review'), openReview); rv.id = 'reviewBtn';
+      const wg = button('small', noEmoji(Extra.T('wager')) + (isLast() ? ' +' : ''), startWager); wg.id = 'wagerBtn';
+      const rv = button('small', noEmoji(Extra.T('review')), openReview); rv.id = 'reviewBtn';
       const extra = row(wg, rv); extra.classList.add('even'); a.appendChild(extra);
-      const dr = button('', Dragon.T('name'), openCave); dr.id = 'dragonBtn';
-      a.appendChild(dr);
     } else if (isChoice() && phase === 'go') {
       const w = C.el('div', 'who', t('answered') + ' ' + Object.keys(picks).length + ' / ' + S.teams.length);
       w.id = 'who';
@@ -679,21 +679,25 @@
       rep.id = 'reportBtn';
       const nm = button('', t('newMatch'), resetMatch);
       nm.id = 'newMatchBtn';
-      const rv = button('', Extra.T('review'), openReview); rv.id = 'reviewBtn';
-      const dr = button('', Dragon.T('name'), openCave); dr.id = 'dragonBtn';
-      a.append(w, rep, rv, dr, row(nm, undoBtn));
+      const rv = button('', noEmoji(Extra.T('review')), openReview); rv.id = 'reviewBtn';
+      a.append(w, rep, rv, row(nm, undoBtn));
     }
   }
   function renderQuestion() {
     const card = $('qCard');
     card.textContent = '';
-    document.querySelectorAll('#modeSeg button').forEach((b) => {
+    document.querySelectorAll('#modeSeg button[data-mode]').forEach((b) => {
       b.classList.toggle('on', b.dataset.mode === S.mode);
       b.disabled = phase !== 'idle';
     });
+    $('dragonBtn').disabled = phase !== 'idle' && phase !== 'champion';
+    $('caveName').textContent = Dragon.T('title');
+    card.dataset.mode = S.mode;
     const head = C.el('div', 'head');
     head.appendChild(C.el('span', 'muted', t('question') + ' ' + S.round + (S.total ? ' / ' + S.total : '')));
-    const edit = C.el('button', 'chip', '✏️ ' + t('editQ'));
+    const edit = C.el('button', 'chip');
+    edit.innerHTML = C.icon('edit');
+    edit.appendChild(C.el('span', '', t('editQ')));
     edit.id = 'editBtn';
     edit.addEventListener('click', () => openEditor(S.round - 1));
     head.appendChild(edit);
@@ -706,6 +710,18 @@
     text.dir = 'auto';
     card.appendChild(text);
     const open = showAnswer || phase === 'answer';
+    if (isChoice()) {
+      // أربع بطاقات بألوان أزرار الفرق، فيُعرف الطور من أول نظرة
+      const grid = C.el('div', 'tiles4'), letters = C.letters(), good = rights(q);
+      (q.o || []).forEach((v, k) => {
+        if (!String(v || '').trim()) return;
+        const cell = C.el('div', 'tile4 o' + k + (open && good.includes(k) ? ' good' : open ? ' dim' : ''));
+        const label = C.el('span', '', v); label.dir = 'auto';
+        cell.append(C.el('b', '', letters[k]), label);
+        grid.appendChild(cell);
+      });
+      card.appendChild(grid);
+    }
     const hidden = '••••• (' + t('show') + ')';
     let body = hidden;
     if (open) body = isChoice() ? (rightText(q) || '—') : (q.a || '—');
@@ -730,6 +746,7 @@
   }
   function renderEditor() {
     document.querySelectorAll('#editSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === editMode));
+    $('qList').dataset.mode = editMode;
     $('roundsVal').textContent = S.total || '∞';
     renderSets();
     const box = $('qList');
@@ -1086,11 +1103,12 @@
   $('roundsMinus').addEventListener('click', () => { setRounds((S.total || 2) - 1 || 1); renderEditor(); });
   $('roundsPlus').addEventListener('click', () => { setRounds((S.total || slots()) + 1); renderEditor(); });
   document.querySelectorAll('#editSeg button').forEach((b) => b.addEventListener('click', () => { editMode = b.dataset.mode; renderEditor(); }));
-  document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#modeSeg button[data-mode]').forEach((b) => b.addEventListener('click', () => {
     if (phase !== 'idle') return;
     S.mode = b.dataset.mode; reveal = null; showAnswer = false;
     save(); render();
   }));
+  $('dragonBtn').addEventListener('click', openCave);
   $('addTeam').addEventListener('click', () => { if (phase === 'dragon') { C.toast(t('endCave')); return; } if (S.teams.length < 10) { S.teams.push(newTeam(S.teams.length)); save(); renderTeams(); render(); } });
   document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => {
     // الأسماء الافتراضية تتبع اللغة
