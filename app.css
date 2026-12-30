@@ -61,3 +61,17 @@ body::before{content:'';position:fixed;left:0;top:0;width:100%;height:100vh;heig
 #buzz.caught:disabled{opacity:1;filter:none;background-color:#b91c1c!important;color:#fff}
 #buzz.caught #main,#buzz.caught #sub{color:#fff;text-shadow:none}
 .cheatbox.float.low{top:29vh}
+
+/* النوافذ السفلية */
+html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
+.sheet,#ai,#xsheet{overscroll-behavior:contain}
+.sheet .body{overscroll-behavior:contain;flex:1 1 auto;min-height:0}
+.grab{flex:none;display:flex;justify-content:center;align-items:center;height:26px;touch-action:none;cursor:grab}
+.grab i{width:48px;height:5px;border-radius:9px;background:currentColor;opacity:.35}
+.sheet header,#ai .hd{touch-action:none}
+.sheet .grab+header{padding-top:0}
+.sheet>div,#ai .box{transition:translate .18s ease,height .18s ease}
+.sheet>div.dragging,#ai .box.dragging{transition:none}
+.sheet>div.tall{height:100dvh;max-height:100dvh;border-radius:0}
+#ai .box.tall{height:100%!important;border-radius:0}
+.missing{position:fixed;top:0;left:0;right:0;z-index:999;padding:10px 14px;background:#b00020;color:#fff;font-weight:700;text-align:center}

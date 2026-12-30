@@ -1184,7 +1184,8 @@
       save(); render();
       if (!$('setSheet').hidden && !$('teamList').contains(document.activeElement)) renderTeams();
     }, Net.denied);
-    $('qr').innerHTML = QR.svg(C.url('player.html', room));
+    // رمز QR إضافي: غيابه لا يجب أن يقطع الاتصال بالفرق
+    try { $('qr').innerHTML = QR.svg(C.url('player.html', room)); } catch (e) { $('qr').textContent = C.url('player.html', room); }
     Net.room(room, 'players').on('value', (s) => { players = s.val() || {}; renderRoom(); renderBoard(); checkAll(); }, Net.denied);
     Net.room(room, 'host/online').on('value', (s) => { if (mine === room && s.val() === false) announce(); });
     announce();

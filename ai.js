@@ -624,7 +624,8 @@
     const st = el('small'); st.append(el('span', 'led' + (linked() ? ' ok' : '')), document.createTextNode(x_(linked() ? 'online' : 'demo')));
     who.append(el('b', '', botName()), st);
     const gear = btn(tab === 'set' ? 'on' : '', '⚙', () => { note = ''; tab = tab === 'set' ? 'gen' : 'set'; render(); }); gear.setAttribute('aria-label', x_('settings'));
-    hd.append(av, who, gear, btn('', '✕', () => open(false)));
+    const shut = btn('', '✕', () => open(false)); shut.dataset.close = '';
+    hd.append(av, who, gear, shut);
     const tabs = el('div', 'tabs');
     [['gen', T('gen')], ['chat', T('chat')]].forEach(([id, label]) => tabs.append(btn(tab === id ? 'on' : '', label, () => { note = ''; tab = id; render(); })));
     const bd = el('div', 'bd'); bd.dataset.tab = tab;

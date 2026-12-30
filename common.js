@@ -7,7 +7,7 @@
     iHost:['أنا الحَكَم','Je suis l’arbitre','I am the host'], iHostSub:['أنشئ غرفة وأدر المسابقة','Créez une salle et menez le quiz','Create a room and run the quiz'],
     joinTeam:['الانضمام كفريق','Rejoindre en équipe','Join as a team'], join:['دخول','Entrer','Join'], code:['رمز الغرفة','Code de la salle','Room code'],
     screen:['شاشة الجمهور','Écran du public','Audience screen'], screenSub:['للتلفاز أو الحاسوب','Pour TV ou ordinateur','For a TV or computer'],
-    single:['هاتف واحد','Un seul téléphone','One phone'], singleSub:['فريقان على نفس الشاشة','Deux équipes, un écran','Two teams, one screen'],
+    single:['متعدد الألعاب','Jeux à deux','Two-player games'], singleSub:['13 لعبة للاعبين على هاتف واحد','13 jeux à deux sur un téléphone','13 games for two on one phone'],
     needCode:['اكتب رمز الغرفة (6 أرقام)','Tapez le code (6 chiffres)','Enter the 6-digit code'],
     team:['الفريق','Équipe','Team'], teams:['الفرق','Équipes','Teams'], addTeam:['إضافة فريق','Ajouter une équipe','Add team'], remove:['حذف','Retirer','Remove'],
     room:['غرفة اللعب','Salle de jeu','Game room'], scan:['امسح الرمز للانضمام','Scannez pour rejoindre','Scan to join'], share:['مشاركة الرابط','Partager le lien','Share link'], copied:['نُسخ الرابط','Lien copié','Link copied'],
@@ -203,4 +203,95 @@
     });
   };
   window.C = C;
+})();
+
+// ---------- ملف ناقص في الرفع: نبيّنه بدل أن يتعطل الموقع في صمت ----------
+addEventListener('error', (e) => {
+  const s = e.target;
+  if (!s || s.tagName !== 'SCRIPT' || !s.src || new URL(s.src, location.href).origin !== location.origin) return;
+  const name = s.src.split('?')[0].split('/').pop();
+  const bar = document.createElement('div');
+  bar.className = 'missing'; bar.dir = 'auto';
+  bar.textContent = ({ ar: 'ملف ناقص في الموقع: ', fr: 'Fichier manquant : ', en: 'Missing file: ' }[document.documentElement.lang] || 'Missing file: ') + name;
+  (document.body || document.documentElement).appendChild(bar);
+}, true);
+
+// ---------- النوافذ السفلية: خط سحب، وقفل تمرير الخلفية ----------
+(function () {
+  const root = document.documentElement;
+  const OPEN = '.sheet:not([hidden]), #ai:not([hidden]), #xsheet';
+  const PANEL = '.sheet > div, #ai .box';
+  const HEAD = '.grab, .sheet header, #ai .hd';
+
+  function scan() {
+    document.querySelectorAll(PANEL).forEach((p) => {
+      if (p.querySelector(':scope > .grab')) return;
+      const g = document.createElement('div');
+      g.className = 'grab'; g.setAttribute('aria-hidden', 'true');
+      g.appendChild(document.createElement('i'));
+      p.prepend(g);
+    });
+    // النافذة المغلقة ترجع لحجمها العادي في المرة القادمة
+    document.querySelectorAll('.sheet[hidden] > .tall, #ai[hidden] .tall').forEach((p) => p.classList.remove('tall'));
+    root.classList.toggle('locked', !!document.querySelector(OPEN));
+  }
+  new MutationObserver(scan).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  document.addEventListener('DOMContentLoaded', scan);
+
+  // السحب داخل النافذة لا يصل أبداً إلى الصفحة التي خلفها
+  let tx = 0, ty = 0;
+  document.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!root.classList.contains('locked') || e.touches.length > 1) return;
+    const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty;
+    tx += dx; ty += dy;
+    const top = e.target.closest && e.target.closest(OPEN);
+    if (!top) { if (e.cancelable) e.preventDefault(); return; }
+    const sideways = Math.abs(dx) > Math.abs(dy);
+    for (let n = e.target; n && n.nodeType === 1; n = n.parentNode) {
+      const s = getComputedStyle(n);
+      if (sideways) {
+        if (n.tagName === 'INPUT' || (/(auto|scroll)/.test(s.overflowX) && n.scrollWidth > n.clientWidth)) return;
+      } else if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 1) {
+        if (dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return;
+      }
+      if (n === top) break;
+    }
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+
+  // سحب الخط أو رأس النافذة: للأعلى تكبر، وللأسفل تصغر أو تُغلق
+  let drag = null;
+  document.addEventListener('pointerdown', (e) => {
+    const head = e.target.closest && e.target.closest(HEAD);
+    if (!head || e.target.closest('button, input, select, a') || e.button > 0) return;
+    const panel = head.closest(PANEL);
+    if (!panel) return;
+    drag = { panel, y: e.clientY, t: e.timeStamp, h: panel.offsetHeight, d: 0, id: e.pointerId };
+    panel.classList.add('dragging');
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.d = e.clientY - drag.y;
+    const p = drag.panel;
+    if (drag.d >= 0) { p.style.translate = '0 ' + drag.d + 'px'; p.style.height = ''; p.style.maxHeight = ''; }
+    else if (!p.classList.contains('tall')) { p.style.translate = ''; p.style.height = p.style.maxHeight = Math.min(innerHeight, drag.h - drag.d) + 'px'; }
+  });
+  function end(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { panel: p, d, h, t } = drag;
+    const fast = Math.abs(d) / Math.max(1, e.timeStamp - t) > .6;
+    drag = null;
+    p.classList.remove('dragging');
+    p.style.translate = p.style.height = p.style.maxHeight = '';
+    if (e.type === 'pointercancel') return;
+    if (d < -40) p.classList.add('tall');
+    else if (p.classList.contains('tall') && d > 60 && d < h * .5) p.classList.remove('tall');
+    else if (d > h * .25 || (fast && d > 50)) {
+      const x = p.querySelector('[data-close]');
+      if (x) x.click();
+    }
+  }
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
 })();
