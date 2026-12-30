@@ -4,18 +4,20 @@
 <script>if (/[?&]host=1/.test(location.search)) location.replace('host.html');</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#14112e">
 <title>متعدد الألعاب</title>
-<link rel="stylesheet" href="games.css?v=21">
+<link rel="stylesheet" href="app.css?v=22">
+<link rel="stylesheet" href="games.css?v=22">
 </head>
 <body>
 <main id="menu">
   <header>
-    <a id="home" href="index.html" aria-label="home">‹</a>
-    <div><h1 data-t="title"></h1><p data-t="sub"></p></div>
-    <button id="mute" type="button" aria-label="sound">🔊</button>
+    <a id="home" class="round" href="index.html" aria-label="home"></a>
+    <div class="ribbon"><h1 data-t="title"></h1></div>
+    <button id="mute" class="round" type="button" aria-label="sound"></button>
   </header>
-  <button id="cup" type="button"><i>🏆</i><span><b data-t="cup"></b><small data-t="cupSub"></small></span></button>
+  <div id="versus"></div>
+  <button id="cup" type="button"><i></i><span><b data-t="cup"></b><small data-t="cupSub"></small></span></button>
+  <h2 data-t="pick"></h2>
   <div id="list"></div>
 </main>
 
@@ -23,7 +25,18 @@
   <div id="arena" dir="ltr"></div>
 </section>
 
-<script src="common.js?v=21"></script>
-<script src="games.js?v=21"></script>
+<div class="sheet" id="avSheet" hidden><div class="tp" role="dialog" aria-modal="true">
+  <header><h2 data-t="choose"></h2><button type="button" class="round" data-close aria-label="close"></button></header>
+  <div class="kinds" id="kinds"></div>
+  <div id="avGrid"></div>
+</div></div>
+
+<script src="common.js?v=22"></script>
+<script src="theme.js?v=22"></script>
+<script src="humans.js?v=22"></script>
+<script src="moves.js?v=22"></script>
+<script src="fx.js?v=22"></script>
+<script src="games-art.js?v=22"></script>
+<script src="games.js?v=22"></script>
 </body>
 </html>

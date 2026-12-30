@@ -12,6 +12,8 @@
     next: ['اللعبة التالية', 'Jeu suivant', 'Next game'], resume: ['متابعة', 'Reprendre', 'Resume'], paused: ['توقف مؤقت', 'Pause', 'Paused'],
     win: ['فزت!', 'Gagné !', 'You win!'], lose: ['خسرت', 'Perdu', 'You lose'], draw: ['تعادل', 'Égalité', 'Draw'], champ: ['بطل الكأس!', 'Champion !', 'Champion!'],
     first: ['أول من يصل إلى', 'Le premier à', 'First to'],
+    pick: ['اختر لعبة', 'Choisis un jeu', 'Pick a game'], choose: ['اختر شخصيتك', 'Choisis ton personnage', 'Pick your character'],
+    pl1: ['اللاعب 1', 'Joueur 1', 'Player 1'], pl2: ['اللاعب 2', 'Joueur 2', 'Player 2'], animals: ['حيوانات', 'Animaux', 'Animals'], men: ['رجال', 'Hommes', 'Men'], women: ['نساء', 'Femmes', 'Women'], pull: ['اسحب!', 'Tire !', 'Pull!'],
     turn: ['دورك', 'À toi', 'Your turn'], other: ['دور خصمك', 'À l’adversaire', 'Opponent’s turn'],
     wait: ['انتظر…', 'Attends…', 'Wait…'], tap: ['اضغط!', 'Tape !', 'Tap!'], early: ['ضغطت مبكراً', 'Trop tôt', 'Too early'], match: ['متطابقان!', 'Pareil !', 'Match!']
   };
@@ -37,6 +39,15 @@
   }
   const SFX = { tap: () => beep(520, .05), good: () => { beep(660, .1); beep(990, .16, 'triangle', .09); }, bad: () => beep(150, .25, 'sawtooth'), go: () => beep(880, .2, 'square'), hit: () => beep(330, .05, 'square'), win: () => [523, 659, 784, 1046].forEach((f, i) => beep(f, .2, 'triangle', i * .12)) };
 
+  // ---------- شخصيات اللاعبين ----------
+  let looks = [Fx.clean({ a: 'fox' }, 1), Fx.clean({ a: 'panda' }, 2)];
+  try { const v = JSON.parse(localStorage.getItem('games_av')); if (Array.isArray(v)) looks = [Fx.clean(v[0], 1), Fx.clean(v[1], 2)]; } catch (e) {}
+  // الوجه فقط: نقص الرسم على الرأس
+  const crop = (svg) => svg.replace(/viewBox="[^"]*"/, 'viewBox="14 -2 172 172"').replace(/ (width|height)="[^"]*"/g, '');
+  const headSvg = (av, mood) => crop(Fx.svg(av, mood || 'idle', 200, 1));
+  const face = (who, mood, cls) => { const n = el('div', 'av ' + (cls || '')); n.innerHTML = headSvg(looks[who], mood); return n; };
+  const art = (svg, cls, tag) => { const n = el(tag || 'div', cls); n.innerHTML = svg; return n; };
+
   // ---------- محرك المباراة ----------
   const arena = $('arena');
   let G = null;      // اللعبة الجارية
@@ -52,6 +63,7 @@
   }
   function open(game) {
     stop();
+    arena.dataset.game = game.id;
     $('menu').hidden = true; $('play').hidden = false;
     const g = G = { def: game, score: [0, 0], timers: new Set(), raf: 0, paused: false, over: false, dead: false, queue: [] };
     // كل المؤقتات تتوقف مع الإيقاف المؤقت وتُمسح مع الخروج
@@ -87,7 +99,7 @@
     arena.textContent = '';
     const z = [el('div', 'zone p1'), el('div', 'zone p2')];
     const bar = el('div', 'bar'), score = el('div', 'score');
-    const exit = el('button', '', '✕'), pause = el('button', '', '❚❚');
+    const exit = art(Art.icon.x, 'round', 'button'), pause = art(Art.icon.pause, 'round', 'button');
     exit.type = pause.type = 'button'; exit.setAttribute('aria-label', 'exit'); pause.setAttribute('aria-label', 'pause');
     exit.addEventListener('click', quit);
     pause.addEventListener('click', pauseMenu);
@@ -110,7 +122,8 @@
     s.append(el('b', '', G.score[1]), el('span', '', '/ ' + G.def.goal), el('b', '', G.score[0]));
   }
   function flash(who) {
-    const p = el('div', 'pop'), a = el('div', '', who === 1 ? '+1' : ''), b = el('div', '', who === 0 ? '+1' : '');
+    const p = el('div', 'pop'), a = el('div'), b = el('div');
+    (who === 1 ? a : b).append(face(who, 'happy'));
     p.append(a, b); arena.append(p);
     setTimeout(() => p.remove(), 800);
   }
@@ -126,7 +139,7 @@
     arena.textContent = '';
     const d = g.def;
     const v = veil((z) => {
-      z.append(el('em', '', d.icon), el('h2', '', tr(d.name)), el('p', '', tr(d.help)), el('p', '', t('first') + ' ' + d.goal),
+      z.append(art(Art.cover(d.id), 'cover'), el('h2', '', tr(d.name)), el('p', '', tr(d.help)), el('p', '', t('first') + ' ' + d.goal),
         button(t('ready'), 'go', () => { v.remove(); SFX.go(); C.awake(); d.start(g, layout(d.layout)); }),
         button(t('back'), '', quit));
     });
@@ -147,9 +160,10 @@
     const champ = cup && who >= 0 && cup.wins[who] >= 3;
     veil((z, me) => {
       const mine = who === me;
-      z.append(el('em', '', who < 0 ? '🤝' : champ && mine ? '🏆' : mine ? '🎉' : '🙈'),
+      if (champ && mine) z.append(art(Art.trophy(), 'cupico'));
+      z.append(face(me, who < 0 ? 'idle' : mine ? 'happy' : 'sad', 'big2'),
         el('h2', '', who < 0 ? t('draw') : mine ? (champ ? t('champ') : t('win')) : t('lose')),
-        el('p', '', cup ? '🏆 ' + cup.wins[me] + ' – ' + cup.wins[1 - me] : g.score[me] + ' – ' + g.score[1 - me]));
+        el('p', '', cup ? t('cup') + ': ' + cup.wins[me] + ' – ' + cup.wins[1 - me] : g.score[me] + ' – ' + g.score[1 - me]));
       if (cup && !champ) z.append(button(t('next'), 'go', nextCup));
       else z.append(button(t('again'), 'go', () => { if (champ) { cup = { wins: [0, 0] }; nextCup(); } else open(g.def); }));
       z.append(button(t('back'), '', quit));
@@ -177,7 +191,7 @@
     const draw = () => { knot.style.top = (50 + pos * 4.2) + '%'; };
     const reset = () => { pos = 0; busy = false; draw(); };
     P.forEach((p, i) => {
-      p.b.textContent = '💪';
+      p.b.append(face(i, 'idle'), el('span', '', t('pull')));
       press(p.b, () => {
         if (busy || g.paused || g.over) return;
         pos += i === 0 ? 1 : -1; SFX.tap(); draw();
@@ -190,7 +204,7 @@
   function reflex(g, ui) {
     const P = pads(ui.z);
     let state = 'idle', round = 0;
-    const paint = (cls, msg) => P.forEach((p) => { p.b.className = 'pad ' + cls; p.m.textContent = msg; p.b.textContent = cls === 'live' ? t('tap') : '✋'; });
+    const paint = (cls, msg) => P.forEach((p) => { p.b.className = 'pad ' + cls; p.m.textContent = msg; p.b.innerHTML = Art.light(cls === 'live' ? 2 : 0); if (cls === 'live') p.b.append(el('span', '', t('tap'))); });
     function next() {
       const n = ++round; state = 'wait'; paint('wait', t('wait'));
       g.later(() => { if (n !== round || state !== 'wait') return; state = 'live'; paint('live', t('tap')); SFX.go(); }, 1500 + rnd(3000));
@@ -212,14 +226,15 @@
       function next() {
         const r = make(); done = false; locked = [false, false];
         P.forEach((p, i) => {
-          p.q.textContent = r.q; p.q.style.color = r.color || ''; p.m.textContent = ''; p.o.textContent = '';
+          p.q.textContent = r.q || ''; p.q.hidden = !r.q; p.q.style.color = r.color || ''; p.m.textContent = ''; p.o.textContent = '';
+          if (!p.f) { p.f = face(i, 'idle'); ui.z[i].prepend(p.f); }
           shuffle(r.opts.slice()).forEach((opt) => {
-            const b = el('button', '', opt.label); b.type = 'button';
+            const b = opt.svg ? art(opt.svg, '', 'button') : el('button', '', opt.label); b.type = 'button';
             if (opt.bg) b.style.background = opt.bg;
             press(b, () => {
               if (done || locked[i] || g.paused || g.over) return;
               if (opt.ok) { done = true; g.point(i, next); return; }
-              locked[i] = true; SFX.bad(); p.m.textContent = '✕';
+              locked[i] = true; SFX.bad(); p.m.textContent = t('lose');
               p.o.querySelectorAll('button').forEach((x) => { x.disabled = true; });
               if (locked[0] && locked[1]) { done = true; g.later(next, 800); }
             });
@@ -245,36 +260,39 @@
     const others = shuffle([0, 1, 2, 3].filter((k) => k !== ink && k !== word)).slice(0, 1);
     return { q: tr(INK[word][1]), color: INK[ink][0], opts: [ink, word, ...others].map((k) => ({ label: '', bg: INK[k][0], ok: k === ink })) };
   });
-  const FRUIT = ['🍎', '🍌', '🍇', '🍓', '🍉', '🥝', '🍍', '🍒'];
+  // ثلاث شخصيات، واحدة منها تختلف في تفصيلة واحدة
   const odd = choiceGame(() => {
-    const pairs = [['🐶', '🐱'], ['🌕', '🌖'], ['🍎', '🍅'], ['😀', '😃'], ['🐝', '🐞'], ['⭐', '🌟'], ['🚗', '🚕'], ['🌲', '🌳']];
-    const p = pairs[rnd(pairs.length)];
-    return { q: '🔎', opts: [{ label: p[0], ok: false }, { label: p[0], ok: false }, { label: p[1], ok: true }] };
+    const P_ = Fx.parts, pick = (l) => l[rnd(l.length)];
+    const base = Fx.clean({ a: pick(['cat', 'dog', 'panda', 'fox', 'koala', 'frog', 'bear', 'penguin', 'rabbit', 'lion']), h: pick(['cap', 'crown', 'grad', 'beanie', 'wizard', 'party', 'none']), g: pick(['none', 'round', 'sun', 'star']), c: 'shirt' }, 1);
+    const key = pick(['h', 'g', 'a']);
+    const list = key === 'a' ? ['cat', 'dog', 'panda', 'fox', 'koala', 'frog', 'bear', 'penguin'] : key === 'h' ? ['cap', 'crown', 'grad', 'beanie', 'wizard', 'party', 'none'] : ['none', 'round', 'sun', 'star', 'heart'];
+    const other = Object.assign({}, base); do other[key] = pick(list); while (other[key] === base[key] || !P_[key].includes(other[key]));
+    return { q: '', opts: [{ svg: headSvg(base), ok: false }, { svg: headSvg(base), ok: false }, { svg: headSvg(other), ok: true }] };
   });
 
   function twins(g, ui) {
-    const P = [0, 1].map((i) => { const c = el('div', 'card2'), m = el('div', 'msg'), b = el('button', 'pad', t('match')); b.type = 'button'; ui.z[i].append(c, m, b); return { c, m, b }; });
-    let same = false, busy = false, round = 0, last = ['', ''];
+    const P = [0, 1].map((i) => { const c = el('div', 'fruit'), m = el('div', 'msg'), b = el('button', 'pad', t('match')); b.type = 'button'; ui.z[i].append(c, m, b); return { c, m, b }; });
+    let same = false, busy = false, round = 0, last = [-1, -1];
     function deal() {
       const n = ++round; busy = false;
-      let a = FRUIT[rnd(5)], b = Math.random() < .3 ? a : FRUIT[rnd(5)];
-      if (a === last[0] && b === last[1]) b = FRUIT[(FRUIT.indexOf(b) + 1) % 5];
+      let a = rnd(5), b = Math.random() < .3 ? a : rnd(5);
+      if (a === last[0] && b === last[1]) b = (b + 1) % 5;
       last = [a, b]; same = a === b;
-      P[0].c.textContent = a; P[1].c.textContent = b;
+      [a, b].forEach((v, i) => { const n = P[i].c; n.innerHTML = Art.fruit[v]; });
       P.forEach((p) => { p.m.textContent = ''; p.b.disabled = false; });
       SFX.tap();
       g.later(() => { if (n === round && !busy) deal(); }, same ? 2200 : 1100);
     }
     P.forEach((p, i) => press(p.b, () => {
       if (busy || p.b.disabled || g.paused || g.over) return;
-      if (same) { busy = true; round++; g.point(i, deal); } else { p.b.disabled = true; p.m.textContent = '✕'; SFX.bad(); }
+      if (same) { busy = true; round++; g.point(i, deal); } else { p.b.disabled = true; p.m.textContent = t('lose'); SFX.bad(); }
     }));
     deal();
   }
 
   // ---------- ألعاب اللوحة ----------
   function turns(ui) {
-    const m = [0, 1].map((i) => { const n = el('div', 'msg'); ui.z[i].append(n); return n; });
+    const m = [0, 1].map((i) => { const n = el('div', 'msg'); ui.z[i].append(face(i, 'idle'), n); return n; });
     return (who) => m.forEach((n, i) => { n.textContent = i === who ? t('turn') : t('other'); ui.z[i].classList.toggle('turn', i === who); });
   }
   const fit = (mid, ratio) => Math.floor(Math.min(mid.clientWidth - 20, (mid.clientHeight - 16) * ratio));
@@ -289,7 +307,7 @@
       const c = el('button', 'cell'); c.type = 'button'; grid.append(c);
       press(c, () => {
         if (busy || b[i] !== null || g.paused || g.over) return;
-        b[i] = who; c.textContent = who ? '○' : '✕'; c.classList.add(who ? 'b' : 'a'); SFX.tap();
+        b[i] = who; c.innerHTML = who ? Art.omark : Art.xmark; c.classList.add(who ? 'b' : 'a'); SFX.tap();
         const line = LINES.find((l) => l.every((k) => b[k] === who));
         if (line) { busy = true; line.forEach((k) => cells[k].classList.add('win')); g.point(who, next); }
         else if (b.every((v) => v !== null)) { busy = true; g.later(next, 900); }
@@ -347,25 +365,25 @@
     const say = turns(ui), grid = el('div', 'grid');
     grid.style.gridTemplateColumns = 'repeat(4,1fr)'; grid.style.width = fit(ui.mid, 4 / 5) + 'px';
     ui.mid.append(grid);
-    const deck = shuffle(['🦁', '🐼', '🦊', '🐸', '🐙', '🦉', '🐢', '🦋', '🐳', '🌵'].flatMap((x) => [x, x]));
+    const deck = shuffle(['lion', 'panda', 'fox', 'frog', 'octopus', 'owl', 'pig', 'koala', 'whale', 'chick'].flatMap((x) => [x, x]));
     let who = rnd(2), open = [], busy = false, left = 10;
     const pairs = [0, 0];
     say(who);
-    deck.forEach((face) => {
-      const c = el('button', 'cell', '❓'); c.type = 'button'; grid.append(c);
+    deck.forEach((card) => {
+      const c = art(Art.cardback, 'cell', 'button'); c.type = 'button'; grid.append(c);
       press(c, () => {
         if (busy || g.paused || g.over || open.some((o) => o.c === c) || c.dataset.done) return;
-        c.textContent = face; open.push({ c, face }); SFX.tap();
+        c.innerHTML = headSvg(Fx.clean({ a: card, h: 'none', g: 'none' }, 1)); open.push({ c, card }); SFX.tap();
         if (open.length < 2) return;
         busy = true;
         const [a, b] = open;
-        if (a.face === b.face) {
+        if (a.card === b.card) {
           g.later(() => {
             [a, b].forEach((o) => { o.c.dataset.done = 1; o.c.classList.add(who ? 'b' : 'a'); });
             pairs[who]++; left--; g.setScore(pairs[0], pairs[1]); SFX.good(); open = []; busy = false;
             if (!left || pairs[who] >= 6) g.finish(pairs[0] === pairs[1] ? -1 : pairs[0] > pairs[1] ? 0 : 1);
           }, 350);
-        } else g.later(() => { a.c.textContent = b.c.textContent = '❓'; who = 1 - who; say(who); open = []; busy = false; }, 900);
+        } else g.later(() => { a.c.innerHTML = b.c.innerHTML = Art.cardback; who = 1 - who; say(who); open = []; busy = false; }, 900);
       });
     });
   }
@@ -386,7 +404,7 @@
         if (edges[key] || g.paused || g.over) return;
         edges[key] = true; b.classList.add(who ? 'b' : 'a'); SFX.hit();
         let got = 0;
-        sq.forEach((s) => { if (!s.done && s.k.every((k) => edges[k])) { s.done = true; s.e.className = who ? 'b' : 'a'; got++; } });
+        sq.forEach((s) => { if (!s.done && s.k.every((k) => edges[k])) { s.done = true; s.e.className = who ? 'b' : 'a'; s.e.innerHTML = headSvg(looks[who], 'happy'); got++; } });
         if (got) {
           score[who] += got; taken += got; g.setScore(score[0], score[1]); SFX.good();
           if (taken === N * N || score[who] > N * N / 2) g.finish(score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1);
@@ -418,18 +436,25 @@
     ['pointerup', 'pointercancel'].forEach((n) => cv.addEventListener(n, (e) => fingers.delete(e.pointerId)));
     return { c, W, H, target };
   }
-  const col = (i) => (i ? '#ff7a45' : '#1fb6a6');
+  const col = (i) => (i ? '#ff8147' : '#22c3b0');
+  function sprite(i) {
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(headSvg(looks[i]).replace('<svg ', '<svg width="200" height="200" '));
+    return im;
+  }
+  const ink = '#2a1a3e';
+  function disc(c, x, y, r, fill) { circle(c, x, y, r, fill); c.lineWidth = 3.5; c.strokeStyle = ink; c.stroke(); }
   function circle(c, x, y, r, fill) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); }
   function court(f) {
     const { c, W, H } = f;
-    c.fillStyle = '#1b1740'; c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(255,122,69,.10)'; c.fillRect(0, 0, W, H / 2);
-    c.fillStyle = 'rgba(31,182,166,.10)'; c.fillRect(0, H / 2, W, H / 2);
+    c.fillStyle = '#2d2a5e'; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,129,71,.16)'; c.fillRect(0, 0, W, H / 2);
+    c.fillStyle = 'rgba(34,195,176,.16)'; c.fillRect(0, H / 2, W, H / 2);
     c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, H / 2 - 1, W, 2);
   }
 
   function pong(g) {
-    const f = field(g), { c, W, H, target } = f, pw = W * .28, R = 10;
+    const f = field(g), { c, W, H, target } = f, pw = W * .28, R = 11, faces = [sprite(0), sprite(1)];
     const pad = [{ x: W / 2, y: H - 40 }, { x: W / 2, y: 40 }];
     let ball = null, busy = false;
     function serve(to) {
@@ -459,14 +484,15 @@
         }
       }
       court(f);
-      pad.forEach((p, i) => { c.fillStyle = col(i); c.beginPath(); c.roundRect(p.x - pw / 2, p.y - 7, pw, 14, 7); c.fill(); });
-      if (ball) circle(c, ball.x, ball.y, R, '#ffd23f');
+      pad.forEach((p, i) => { c.fillStyle = col(i); c.strokeStyle = ink; c.lineWidth = 3.5; c.beginPath(); c.roundRect(p.x - pw / 2, p.y - 9, pw, 18, 9); c.fill(); c.stroke(); });
+      pad.forEach((p, i) => { if (faces[i].complete) c.drawImage(faces[i], p.x - 19, p.y - (i ? 36 : 2), 38, 38); });
+      if (ball) disc(c, ball.x, ball.y, R, '#ffd23f');
     });
     serve(rnd(2));
   }
 
   function hockey(g) {
-    const f = field(g), { c, W, H, target } = f, PR = Math.min(W, H) * .085, R = PR * .62, goal = W * .42;
+    const f = field(g), { c, W, H, target } = f, PR = Math.min(W, H) * .095, R = PR * .55, goal = W * .42, faces = [sprite(0), sprite(1)];
     const home = [{ x: W / 2, y: H * .84 }, { x: W / 2, y: H * .16 }];
     const m = home.map((p) => ({ x: p.x, y: p.y, vx: 0, vy: 0 }));
     let puck, busy;
@@ -507,8 +533,8 @@
       }
       court(f);
       c.fillStyle = '#000'; c.fillRect((W - goal) / 2, 0, goal, 8); c.fillRect((W - goal) / 2, H - 8, goal, 8);
-      m.forEach((p, i) => { circle(c, p.x, p.y, PR, col(i)); circle(c, p.x, p.y, PR * .45, 'rgba(255,255,255,.35)'); });
-      if (puck) circle(c, puck.x, puck.y, R, '#ffd23f');
+      m.forEach((p, i) => { disc(c, p.x, p.y, PR, col(i)); disc(c, p.x, p.y, PR * .72, '#fffaf2'); if (faces[i].complete) c.drawImage(faces[i], p.x - PR * .68, p.y - PR * .68, PR * 1.36, PR * 1.36); });
+      if (puck) disc(c, puck.x, puck.y, R, '#ffd23f');
     });
     serve(rnd(2));
   }
@@ -516,7 +542,7 @@
   // أثر الضوء: لا تصطدم بالجدار ولا بالأثر
   function trail(g, ui) {
     const P = [0, 1].map((i) => {
-      const box = el('div', 'turnbtns'), a = el('button', '', '↶'), b = el('button', '', '↷'); a.type = b.type = 'button';
+      const box = el('div', 'turnbtns'), a = art(Art.icon.left, '', 'button'), b = art(Art.icon.right, '', 'button'); a.type = b.type = 'button';
       box.append(a, b); ui.z[i].append(box); return [a, b];
     });
     const cv = el('canvas'); ui.mid.append(cv);
@@ -528,7 +554,7 @@
     function round() {
       used = new Set(); acc = 0; wait = 1.2; alive = true;
       bikes = [{ x: Math.floor(nx / 3), y: ny - 4, d: 0, turn: 0 }, { x: Math.floor(nx * 2 / 3), y: 3, d: 2, turn: 0 }];
-      c.fillStyle = '#1b1740'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#2d2a5e'; c.fillRect(0, 0, W, H);
       bikes.forEach(paint);
     }
     const paint = (b, i) => { used.add(b.x + ',' + b.y); c.fillStyle = col(i); c.fillRect(b.x * S + 1, b.y * S + 1, S - 2, S - 2); };
@@ -557,30 +583,69 @@
 
   // ---------- القائمة ----------
   const GAMES = [
-    { id: 'tug', icon: '🪢', color: '#c9955a', goal: 3, layout: 'split', start: tug, name: ['شد الحبل', 'Tir à la corde', 'Tug of war'], help: ['اضغط بأسرع ما يمكن لتسحب العقدة نحوك.', 'Tape le plus vite possible pour tirer le nœud.', 'Tap as fast as you can to pull the knot to you.'] },
-    { id: 'reflex', icon: '⚡', color: '#22c55e', goal: 5, layout: 'split', start: reflex, name: ['الأسرع', 'Réflexe', 'Reflex'], help: ['انتظر اللون الأخضر ثم اضغط. من يستعجل يمنح النقطة لخصمه.', 'Attends le vert puis tape. Trop tôt : point pour l’autre.', 'Wait for green, then tap. Too early gives the point away.'] },
-    { id: 'math', icon: '🧮', color: '#3b82f6', goal: 5, layout: 'split', start: math, name: ['الحساب السريع', 'Calcul rapide', 'Quick math'], help: ['أول جواب صحيح يأخذ النقطة. الخطأ يقفلك.', 'La première bonne réponse marque. Une erreur te bloque.', 'First right answer scores. A mistake locks you out.'] },
-    { id: 'colors', icon: '🎨', color: '#ec4899', goal: 5, layout: 'split', start: colors, name: ['فخ الألوان', 'Piège des couleurs', 'Colour trap'], help: ['اختر لون الحبر، لا ما تقوله الكلمة.', 'Choisis la couleur de l’encre, pas le mot.', 'Pick the ink colour, not what the word says.'] },
-    { id: 'odd', icon: '🔎', color: '#8b5cf6', goal: 5, layout: 'split', start: odd, name: ['المختلف', 'L’intrus', 'Odd one out'], help: ['اضغط الرمز الذي لا يشبه الآخرين.', 'Tape le symbole différent des autres.', 'Tap the symbol that is not like the others.'] },
-    { id: 'twins', icon: '🍒', color: '#ef4444', goal: 5, layout: 'split', start: twins, name: ['التوأم', 'Les jumeaux', 'Twins'], help: ['اضغط فقط حين تتطابق فاكهتك مع فاكهة خصمك.', 'Tape seulement quand les deux fruits sont pareils.', 'Tap only when both fruits are the same.'] },
-    { id: 'hockey', icon: '🏒', color: '#06b6d4', goal: 5, layout: 'split', start: hockey, name: ['هوكي الطاولة', 'Air hockey', 'Air hockey'], help: ['حرّك مضربك بإصبعك وسجّل في مرمى خصمك.', 'Déplace ton palet et marque dans le but adverse.', 'Move your mallet and score in the other goal.'] },
-    { id: 'pong', icon: '🏓', color: '#f97316', goal: 5, layout: 'split', start: pong, name: ['بينغ بونغ', 'Ping-pong', 'Ping pong'], help: ['حرّك مضربك يميناً ويساراً ولا تدع الكرة تمر.', 'Glisse ta raquette et ne laisse pas passer la balle.', 'Slide your paddle and don’t let the ball through.'] },
-    { id: 'trail', icon: '🐍', color: '#14b8a6', goal: 3, layout: 'ctl', start: trail, name: ['أثر الضوء', 'Traînée', 'Light trail'], help: ['استدر يميناً أو يساراً ولا تصطدم بالجدار أو بأي أثر.', 'Tourne et évite les murs et les traînées.', 'Turn and avoid the walls and the trails.'] },
-    { id: 'xo', icon: '⭕', color: '#eab308', goal: 3, layout: 'strip', start: xo, name: ['إكس أو', 'Morpion', 'Tic-tac-toe'], help: ['ثلاث علامات على خط واحد.', 'Aligne trois symboles.', 'Line up three marks.'] },
-    { id: 'four', icon: '🔴', color: '#6366f1', goal: 2, layout: 'strip', start: four, name: ['أربعة تصطف', 'Puissance 4', 'Four in a row'], help: ['أسقط أقراصك وصفّ أربعة.', 'Fais tomber tes jetons et alignes-en quatre.', 'Drop your discs and line up four.'] },
-    { id: 'memory', icon: '🧠', color: '#a855f7', goal: 6, layout: 'strip', start: memory, name: ['الذاكرة', 'Mémoire', 'Memory'], help: ['اقلب بطاقتين. من يجد زوجاً يلعب مرة أخرى.', 'Retourne deux cartes. Une paire : tu rejoues.', 'Flip two cards. A pair lets you play again.'] },
-    { id: 'boxes', icon: '🔲', color: '#10b981', goal: 9, layout: 'strip', start: boxes, name: ['المربعات', 'Les carrés', 'Dots and boxes'], help: ['ارسم خطاً في كل دور. من يغلق مربعاً يأخذه ويلعب ثانية.', 'Trace un trait. Fermer un carré fait rejouer.', 'Draw a line. Closing a box wins it and another turn.'] }
+    { id: 'tug', goal: 3, layout: 'split', start: tug, name: ['شد الحبل', 'Tir à la corde', 'Tug of war'], help: ['اضغط بأسرع ما يمكن لتسحب العقدة نحوك.', 'Tape le plus vite possible pour tirer le nœud.', 'Tap as fast as you can to pull the knot to you.'] },
+    { id: 'reflex', goal: 5, layout: 'split', start: reflex, name: ['الأسرع', 'Réflexe', 'Reflex'], help: ['انتظر اللون الأخضر ثم اضغط. من يستعجل يمنح النقطة لخصمه.', 'Attends le vert puis tape. Trop tôt : point pour l’autre.', 'Wait for green, then tap. Too early gives the point away.'] },
+    { id: 'math', goal: 5, layout: 'split', start: math, name: ['الحساب السريع', 'Calcul rapide', 'Quick math'], help: ['أول جواب صحيح يأخذ النقطة. الخطأ يقفلك.', 'La première bonne réponse marque. Une erreur te bloque.', 'First right answer scores. A mistake locks you out.'] },
+    { id: 'colors', goal: 5, layout: 'split', start: colors, name: ['فخ الألوان', 'Piège des couleurs', 'Colour trap'], help: ['اختر لون الحبر، لا ما تقوله الكلمة.', 'Choisis la couleur de l’encre, pas le mot.', 'Pick the ink colour, not what the word says.'] },
+    { id: 'odd', goal: 5, layout: 'split', start: odd, name: ['المختلف', 'L’intrus', 'Odd one out'], help: ['اضغط الرمز الذي لا يشبه الآخرين.', 'Tape le symbole différent des autres.', 'Tap the symbol that is not like the others.'] },
+    { id: 'twins', goal: 5, layout: 'split', start: twins, name: ['التوأم', 'Les jumeaux', 'Twins'], help: ['اضغط فقط حين تتطابق فاكهتك مع فاكهة خصمك.', 'Tape seulement quand les deux fruits sont pareils.', 'Tap only when both fruits are the same.'] },
+    { id: 'hockey', goal: 5, layout: 'split', start: hockey, name: ['هوكي الطاولة', 'Air hockey', 'Air hockey'], help: ['حرّك مضربك بإصبعك وسجّل في مرمى خصمك.', 'Déplace ton palet et marque dans le but adverse.', 'Move your mallet and score in the other goal.'] },
+    { id: 'pong', goal: 5, layout: 'split', start: pong, name: ['بينغ بونغ', 'Ping-pong', 'Ping pong'], help: ['حرّك مضربك يميناً ويساراً ولا تدع الكرة تمر.', 'Glisse ta raquette et ne laisse pas passer la balle.', 'Slide your paddle and don’t let the ball through.'] },
+    { id: 'trail', goal: 3, layout: 'ctl', start: trail, name: ['أثر الضوء', 'Traînée', 'Light trail'], help: ['استدر يميناً أو يساراً ولا تصطدم بالجدار أو بأي أثر.', 'Tourne et évite les murs et les traînées.', 'Turn and avoid the walls and the trails.'] },
+    { id: 'xo', goal: 3, layout: 'strip', start: xo, name: ['إكس أو', 'Morpion', 'Tic-tac-toe'], help: ['ثلاث علامات على خط واحد.', 'Aligne trois symboles.', 'Line up three marks.'] },
+    { id: 'four', goal: 2, layout: 'strip', start: four, name: ['أربعة تصطف', 'Puissance 4', 'Four in a row'], help: ['أسقط أقراصك وصفّ أربعة.', 'Fais tomber tes jetons et alignes-en quatre.', 'Drop your discs and line up four.'] },
+    { id: 'memory', goal: 6, layout: 'strip', start: memory, name: ['الذاكرة', 'Mémoire', 'Memory'], help: ['اقلب بطاقتين. من يجد زوجاً يلعب مرة أخرى.', 'Retourne deux cartes. Une paire : tu rejoues.', 'Flip two cards. A pair lets you play again.'] },
+    { id: 'boxes', goal: 9, layout: 'strip', start: boxes, name: ['المربعات', 'Les carrés', 'Dots and boxes'], help: ['ارسم خطاً في كل دور. من يغلق مربعاً يأخذه ويلعب ثانية.', 'Trace un trait. Fermer un carré fait rejouer.', 'Draw a line. Closing a box wins it and another turn.'] }
   ];
 
   C.setLang(C.lang);
+  Theme.apply(Theme.saved());
   document.title = t('title');
   document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
-  const paintMute = () => { $('mute').textContent = muted ? '🔇' : '🔊'; };
+  $('home').innerHTML = Art.icon.back;
+  $('cup').querySelector('i').innerHTML = Art.trophy();
+  const sheet = $('avSheet');
+  sheet.querySelector('[data-close]').innerHTML = Art.icon.x;
+  const paintMute = () => { $('mute').innerHTML = muted ? Art.icon.mute : Art.icon.sound; };
   $('mute').addEventListener('click', () => { muted = !muted; try { localStorage.setItem('games_mute', muted ? '1' : '0'); } catch (e) {} paintMute(); SFX.tap(); });
   paintMute();
+
+  // بطاقتا اللاعبين، ولمس أي منهما يفتح اختيار الشخصية
+  let editing = 0, kind = '';
+  function versus() {
+    const box = $('versus'); box.textContent = '';
+    [0, 1].forEach((i) => {
+      const b = el('button', 'prof ' + (i ? 'b' : 'a')); b.type = 'button'; b.dataset.p = i;
+      b.append(art(headSvg(looks[i], 'happy'), 'face'), el('b', '', t(i ? 'pl2' : 'pl1')), art(Art.icon.edit, 'pen', 'span'));
+      b.addEventListener('click', () => { editing = i; kind = looks[i].k || ''; grid(); sheet.hidden = false; SFX.tap(); });
+      box.append(b);
+      if (!i) box.append(el('span', 'vs', 'VS'));
+    });
+  }
+  function grid() {
+    const kinds = $('kinds'), list = $('avGrid'), cur = looks[editing];
+    kinds.textContent = ''; list.textContent = '';
+    [['', 'animals'], ['m', 'men'], ['f', 'women']].forEach(([k, name]) => {
+      const b = el('button', k === kind ? 'on' : '', t(name)); b.type = 'button';
+      b.addEventListener('click', () => { kind = k; grid(); });
+      kinds.append(b);
+    });
+    const choices = kind ? Array.from({ length: 24 }, (_, n) => Fx.clean({ k: kind }, n + 1)) : Fx.parts.a.map((a, n) => Fx.clean({ a }, n + 1));
+    choices.forEach((av) => {
+      const on = kind ? JSON.stringify(av) === JSON.stringify(cur) : !cur.k && cur.a === av.a;
+      const b = art(headSvg(av), on ? 'on' : '', 'button'); b.type = 'button';
+      b.addEventListener('click', () => {
+        looks[editing] = av; sheet.hidden = true; versus(); SFX.good();
+        try { localStorage.setItem('games_av', JSON.stringify(looks)); } catch (e) {}
+      });
+      list.append(b);
+    });
+  }
+  sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('[data-close]')) sheet.hidden = true; });
+  versus();
   GAMES.forEach((d) => {
-    const b = el('button'); b.type = 'button'; b.dataset.id = d.id; b.style.setProperty('--c', d.color);
-    b.append(el('i', '', d.icon), el('b', '', tr(d.name)), el('small', '', tr(d.help)));
+    const b = el('button'); b.type = 'button'; b.dataset.id = d.id;
+    b.append(art(Art.cover(d.id), '', 'i'), el('b', '', tr(d.name)));
     b.addEventListener('click', () => { cup = null; open(d); });
     $('list').append(b);
   });
