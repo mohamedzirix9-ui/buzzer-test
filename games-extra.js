@@ -167,31 +167,37 @@ window.ExtraGames = function (H) {
   }
 
   // ================= كرة السلة =================
+  // [العالم، السرعة، المدى، حجم السلة، تموج رأسي، ريح]
+  const HOOPS = [[12, 1, .3, 1, 0, 0], [0, 1.3, .3, 1, 0, 0], [3, 1, .3, 1, 0, 1], [6, 1.7, .34, 1, 0, 0], [2, 1, .34, .85, 0, 0], [9, 1, .3, 1, .09, 0], [1, .8, .36, .8, 0, 0], [4, 1.5, .22, .9, 0, 0],
+    [5, 1, .3, 1, .06, 1], [7, 2, .3, 1.1, 0, 0], [8, 1.2, .34, 1.15, .07, 0], [10, 1.4, .36, .9, 0, 0], [11, .9, .3, .9, .1, 1], [13, 1.6, .26, .95, .05, 0], [14, 1.9, .36, .85, 0, 0]];
   function basket(g) {
     const f = field(g), { c, W, H: Hh } = f, B = H.buttons(g, tr(['ارمِ', 'LANCE', 'SHOOT'])), faces = [sprite(0), sprite(1)];
-    const hoopR = W * .12, R = W * .052, base = [Hh - 46, 46];
+    const M = HOOPS[g.map || 0], bg = Gfx.ground(M[0], W, Hh);
+    const hoopR = W * .12 * M[3], R = W * .052, base = [Hh - 46, 46];
     let t = 0, balls = [null, null], notes = [null, null];
-    const hoopX = () => W / 2 + Math.sin(t * 1.5) * W * .3;
+    const hoopX = () => W / 2 + Math.sin(t * 1.5 * M[1]) * W * M[2];
+    const wind = () => M[5] * Math.sin(t * .7) * W * .12;
     const handX = (i) => W / 2 + Math.sin(t * (2.3) + i * Math.PI) * W * .34;
     [0, 1].forEach((i) => B.onTap(i, () => { if (!balls[i]) { balls[i] = { x: handX(i), t: 0 }; SFX.hit(); } }));
     g.loop((dt) => {
       t += dt;
-      const hx = hoopX(), mid = Hh / 2;
+      const hx = hoopX(), mid = Hh / 2 + Math.sin(t * 2.2) * Hh * M[4];
       balls.forEach((b, i) => {
         if (!b || !dt) return;
         b.t += dt / .75;
         if (b.t >= 1 && !b.done) {
           b.done = true;
+          b.x += wind();
           const ok = Math.abs(b.x - hx) < hoopR * .72;
           notes[i] = { text: ok ? tr(['سلة!', 'Panier !', 'Score!']) : tr(['فاتتك', 'Raté', 'Miss']), ok, t: .9 };
           if (ok) g.point(i); else SFX.bad();
         }
         if (b.t >= 1.25) balls[i] = null;
       });
-      c.fillStyle = '#e8a15a'; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = 'rgba(120,60,20,.14)'; for (let x = 0; x < W; x += 44) c.fillRect(x, 0, 22, Hh);
-      c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(10, 10, W - 20, Hh - 20);
-      c.beginPath(); c.moveTo(10, mid); c.lineTo(W - 10, mid); c.stroke(); c.beginPath(); c.arc(W / 2, mid, W * .24, 0, TAU); c.stroke();
+      c.drawImage(bg, 0, 0, W, Hh);
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.strokeRect(10, 10, W - 20, Hh - 20);
+      c.beginPath(); c.moveTo(10, Hh / 2); c.lineTo(W - 10, Hh / 2); c.stroke(); c.beginPath(); c.arc(W / 2, Hh / 2, W * .24, 0, TAU); c.stroke();
+      if (M[5]) says(c, W / 2, Hh / 2 - hoopR * 2.2, wind() > 0 ? '»»»' : '«««', 0, '#fff', 24);
       // السلة المتحركة
       disc(c, hx, mid, hoopR + 7, '#ff7a1a', 4); disc(c, hx, mid, hoopR - 3, '#fff8ea', 3);
       c.save(); c.beginPath(); c.arc(hx, mid, hoopR - 4, 0, TAU); c.clip(); c.strokeStyle = 'rgba(42,26,62,.3)'; c.lineWidth = 2;
@@ -202,9 +208,9 @@ window.ExtraGames = function (H) {
         avatar(c, faces[i], x, y, R * 1.55, i);
         const b = balls[i];
         let bx = x, by = y + (i ? R * 2.4 : -R * 2.4), br = R;
-        if (b) { const k = Math.min(1, b.t); bx = b.x; by = (y + (i ? R * 2.4 : -R * 2.4)) * (1 - k) + mid * k; br = R * (1 + Math.sin(k * Math.PI) * .9); if (b.t > 1) br = R * (1 - (b.t - 1) * 2.4); }
+        if (b) { const k = Math.min(1, b.t); bx = b.x + (b.done ? 0 : wind() * k); by = (y + (i ? R * 2.4 : -R * 2.4)) * (1 - k) + mid * k; br = R * (1 + Math.sin(k * Math.PI) * .9); if (b.t > 1) br = R * (1 - (b.t - 1) * 2.4); }
         else { c.setLineDash([3, 12]); c.strokeStyle = COL[i]; c.lineWidth = 4; c.beginPath(); c.moveTo(x, by); c.lineTo(x, i ? mid - hoopR - 14 : mid + hoopR + 14); c.stroke(); c.setLineDash([]); }
-        disc(c, bx, by, br, '#ff8a2a');
+        disc(c, bx, by, br, '#ff8a2a'); disc(c, bx - br * .35, by - br * .4, br * .22, 'rgba(255,255,255,.45)', 0);
         c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(bx - br, by); c.lineTo(bx + br, by); c.moveTo(bx, by - br); c.lineTo(bx, by + br); c.stroke();
         const n = notes[i];
         if (n) { n.t -= dt; says(c, W / 2, i ? Hh * .27 : Hh * .73, n.text, i, n.ok ? '#ffd23f' : '#fff', 38); if (n.t <= 0) notes[i] = null; }
@@ -213,17 +219,22 @@ window.ExtraGames = function (H) {
   }
 
   // ================= السهام =================
+  // [العالم، سرعة أفقية، سرعة رأسية، حجم اللوحة، تأرجح اللوحة]
+  const BOARDS = [[9, 2.1, 3.4, 1, 0], [12, 1.8, 3, 1, 0], [0, 2.6, 3.9, 1, 0], [6, 3, 2.2, 1, 0], [2, 1.6, 4.4, .9, 0], [3, 2.1, 3.4, 1, .1], [8, 2.4, 2.4, 1.1, 0], [1, 3.4, 3.4, 1, 0],
+    [7, 2.1, 3.4, .85, 0], [5, 1.5, 2.6, .85, .14], [10, 2.8, 4.6, 1.05, 0], [11, 2, 3, 1, .18], [13, 3.2, 2.7, .95, 0], [14, 2.5, 3.6, .9, .1], [4, 3.6, 4.2, 1, 0]];
   function darts(g) {
     const f = field(g), { c, W, H: Hh } = f, B = H.buttons(g, tr(['ارمِ', 'LANCE', 'THROW'])), faces = [sprite(0), sprite(1)];
-    const R = Math.min(W * .34, Hh * .2), cy = [Hh * .75, Hh * .25];
+    const M = BOARDS[g.map || 0], bg = Gfx.ground(M[0], W, Hh);
+    const R = Math.min(W * .34, Hh * .2) * M[3], cy = [Hh * .75, Hh * .25];
     const score = [0, 0], stuck = [[], []], cool = [0, 0], notes = [null, null];
     let t = rnd(10);
-    const aim = (i) => ({ x: W / 2 + Math.sin(t * 2.1 + i * 2) * R * .85, y: cy[i] + Math.sin(t * 3.4 + i) * R * .85 });
+    const bx = () => W / 2 + Math.sin(t * 1.1) * W * M[4];
+    const aim = (i) => ({ x: bx() + Math.sin(t * M[1] + i * 2) * R * .85, y: cy[i] + Math.sin(t * M[2] + i) * R * .85 });
     [0, 1].forEach((i) => B.onTap(i, () => {
       if (cool[i] > 0 || g.over) return;
-      const p = aim(i), d = Math.hypot(p.x - W / 2, p.y - cy[i]) / R;
+      const p = aim(i), d = Math.hypot(p.x - bx(), p.y - cy[i]) / R;
       const pts = d < .14 ? 5 : d < .38 ? 3 : d < .66 ? 2 : d <= 1 ? 1 : 0;
-      cool[i] = .7; stuck[i].push(p); if (stuck[i].length > 4) stuck[i].shift();
+      cool[i] = .7; stuck[i].push({ x: p.x - bx(), y: p.y }); if (stuck[i].length > 4) stuck[i].shift();
       score[i] += pts; g.setScore(score[0], score[1]);
       notes[i] = { text: pts ? '+' + pts : tr(['خارج', 'Raté', 'Miss']), t: .8 };
       if (pts) SFX.good(); else SFX.bad();
@@ -231,17 +242,17 @@ window.ExtraGames = function (H) {
     }));
     g.loop((dt) => {
       t += dt;
-      c.fillStyle = '#6a4bd6'; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < W; x += 50) c.fillRect(x, 0, 25, Hh);
+      c.drawImage(bg, 0, 0, W, Hh);
       c.fillStyle = INK; c.fillRect(0, Hh / 2 - 3, W, 6);
       [0, 1].forEach((i) => {
         cool[i] -= dt;
         const y = cy[i];
-        disc(c, W / 2, y + 6, R + 12, 'rgba(30,15,50,.3)', 0); disc(c, W / 2, y, R + 11, '#3a2d5c', 4);
-        [[1, '#fff1d0'], [.66, COL[i]], [.38, '#fff1d0'], [.14, '#ffd23f']].forEach(([k, col]) => disc(c, W / 2, y, R * k, col, 3));
-        [['1', .82], ['2', .52], ['3', .26]].forEach(([n, k]) => says(c, W / 2, y + (i ? R * k : -R * k), n, i, '#fff', 17));
+        const X = bx();
+        disc(c, X, y + 6, R + 12, 'rgba(30,15,50,.3)', 0); disc(c, X, y, R + 11, '#3a2d5c', 4);
+        [[1, '#fff1d0'], [.66, COL[i]], [.38, '#fff1d0'], [.14, '#ffd23f']].forEach(([k, col]) => disc(c, X, y, R * k, col, 3));
+        [['1', .82], ['2', .52], ['3', .26]].forEach(([n, k]) => says(c, X, y + (i ? R * k : -R * k), n, i, '#fff', 17));
         avatar(c, faces[i], 30, y + (i ? -R : R), 22, i);
-        stuck[i].forEach((p) => { c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + 14, p.y + (i ? -18 : 18)); c.stroke(); disc(c, p.x, p.y, 5.5, '#3ddc75', 2.5); disc(c, p.x + 15, p.y + (i ? -19 : 19), 7, COL[i], 2.5); });
+        stuck[i].forEach((q) => { const p = { x: q.x + X, y: q.y }; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + 14, p.y + (i ? -18 : 18)); c.stroke(); disc(c, p.x, p.y, 5.5, '#3ddc75', 2.5); disc(c, p.x + 15, p.y + (i ? -19 : 19), 7, COL[i], 2.5); });
         if (cool[i] <= 0) {
           const p = aim(i);
           c.strokeStyle = INK; c.lineWidth = 7; const cross = () => { c.beginPath(); c.arc(p.x, p.y, 13, 0, TAU); c.moveTo(p.x - 22, p.y); c.lineTo(p.x + 22, p.y); c.moveTo(p.x, p.y - 22); c.lineTo(p.x, p.y + 22); c.stroke(); };
@@ -290,6 +301,15 @@ window.ExtraGames = function (H) {
   }
 
   // ================= الثعبان =================
+  // [العالم، عوائق الثعبان: دالة تعطي خانات النصف، ثم تُعكس]
+  const row = (x0, x1, y) => Array.from({ length: Math.max(0, x1 - x0 + 1) }, (_, k) => [x0 + k, y]);
+  const col = (x, y0, y1) => Array.from({ length: Math.max(0, y1 - y0 + 1) }, (_, k) => [x, y0 + k]);
+  const MAZES = [
+    [0, () => []], [5, (w, h) => row(3, 6, h >> 1)], [1, (w, h) => col(w >> 1, (h >> 1) - 3, (h >> 1) + 3)], [2, (w, h) => [[3, 6], [4, 6], [3, 7], [w - 4, 6], [w - 5, 6], [w - 4, 7]]],
+    [4, (w, h) => [...row(0, 4, h >> 1), ...row(w - 5, w - 1, h >> 1)]], [6, (w, h) => [...row(4, w - 5, (h >> 1) - 4)]], [7, (w, h) => [[w >> 1, h >> 1], [(w >> 1) - 1, h >> 1], [w >> 1, (h >> 1) - 1], [2, 5], [w - 3, 5]]], [8, (w, h) => [...col(3, (h >> 1) - 4, (h >> 1) - 1)]],
+    [9, (w, h) => [2, 5, 8, 11, 14].flatMap((x) => [[x, h >> 1], [x, (h >> 1) - 5]])], [3, (w, h) => row(0, 7, (h >> 1) - 2)], [11, (w, h) => [...col(w >> 1, 1, 4), ...row(1, 4, h >> 1)]], [10, (w, h) => [...row(4, 7, (h >> 1) - 3), ...col(4, (h >> 1) - 2, h >> 1)]],
+    [12, (w, h) => [...col(1, 4, 8), ...col(w - 2, 4, 8)]], [13, (w, h) => Array.from({ length: 6 }, (_, k) => [3 + k, (h >> 1) - 3 + k])], [14, (w, h) => [...row(5, w - 6, h >> 1), ...col(w >> 1, (h >> 1) - 3, h >> 1)]]
+  ];
   function snake(g, ui) {
     const P = [0, 1].map((i) => {
       const box = el('div', 'turnbtns'), a = art(H.icon.left, '', 'button'), b = art(H.icon.right, '', 'button'); a.type = b.type = 'button';
@@ -302,7 +322,13 @@ window.ExtraGames = function (H) {
     const c = cv.getContext('2d'); c.scale(d_, d_);
     const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     let snakes, food, acc, wait, alive, eaten;
-    const taken = (x, y) => snakes.some((s) => s.body.some((p) => p.x === x && p.y === y)) || food.some((p) => p.x === x && p.y === y);
+    const M = MAZES[g.map || 0], TA = Gfx.themes[M[0]], bg = Gfx.ground(M[0], W, Hh, true);
+    // العوائق متناظرة، ويُترك الطريق أمام نقطتي الانطلاق خالياً
+    const starts = [[Math.floor(nx / 3), ny - 5], [Math.floor(nx * 2 / 3), 4]];
+    const free = (x, y) => Math.abs(x - starts[0][0]) <= 1 && y > starts[0][1] - 9 || Math.abs(x - starts[1][0]) <= 1 && y < starts[1][1] + 9;
+    const rocks = [], seen = new Set();
+    M[1](nx, ny).forEach(([x, y]) => [[x, y], [nx - 1 - x, ny - 1 - y]].forEach(([a, b]) => { if (a >= 0 && b >= 0 && a < nx && b < ny && !free(a, b) && !seen.has(a + ',' + b)) { seen.add(a + ',' + b); rocks.push({ x: a, y: b }); } }));
+    const taken = (x, y) => seen.has(x + ',' + y) || snakes.some((s) => s.body.some((p) => p.x === x && p.y === y)) || food.some((p) => p.x === x && p.y === y);
     function drop() { for (let k = 0; k < 200; k++) { const x = rnd(nx), y = 2 + rnd(ny - 4); if (!taken(x, y)) return food.push({ x, y }); } }
     function round() {
       alive = true; acc = 0; wait = 1.1; eaten = [0, 0]; food = [];
@@ -314,7 +340,7 @@ window.ExtraGames = function (H) {
     function step() {
       const next = snakes.map((s) => { s.d = (s.d + s.turn + 4) % 4; s.turn = 0; return { x: s.body[0].x + DIR[s.d][0], y: s.body[0].y + DIR[s.d][1] }; });
       const clash = next[0].x === next[1].x && next[0].y === next[1].y;
-      const dead = next.map((p) => clash || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || snakes.some((s) => s.body.some((q, n) => q.x === p.x && q.y === p.y && (n < s.body.length - 1 || s.grow > 0))));
+      const dead = next.map((p) => clash || seen.has(p.x + ',' + p.y) || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || snakes.some((s) => s.body.some((q, n) => q.x === p.x && q.y === p.y && (n < s.body.length - 1 || s.grow > 0))));
       if (dead[0] || dead[1]) {
         alive = false; SFX.bad();
         if (dead[0] && dead[1]) g.later(round, 1000); else g.point(dead[0] ? 1 : 0, round);
@@ -336,8 +362,9 @@ window.ExtraGames = function (H) {
         if (wait > 0) wait -= dt;
         else { acc += dt; if (acc >= .15) { acc = 0; step(); } }
       }
-      c.fillStyle = '#7ccf5a'; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = 'rgba(255,255,255,.12)'; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if ((x + y) % 2) c.fillRect(ox + x * S, oy + y * S, S, S);
+      c.drawImage(bg, 0, 0, W, Hh);
+      c.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if ((x + y) % 2) c.fillRect(ox + x * S, oy + y * S, S, S);
+      rocks.forEach((r) => Gfx.block(c, ox + r.x * S + 1, oy + r.y * S, S - 2, S, TA.wall, 5));
       c.strokeStyle = INK; c.lineWidth = 3.5; c.strokeRect(ox + 1, oy + 1, nx * S - 2, ny * S - 2);
       food.forEach((f) => { const [x, y] = at(f); disc(c, x, y + 2, S * .38, '#ff5263', 3); disc(c, x - S * .1, y - S * .08, S * .09, '#fff', 0); c.fillStyle = '#2f9a4a'; c.beginPath(); c.ellipse(x + 4, y - S * .4, 6, 3, -.6, 0, TAU); c.fill(); });
       snakes.forEach((s, i) => {
@@ -354,11 +381,13 @@ window.ExtraGames = function (H) {
   }
 
   const G = (id, goal, start, layout, name, help, extra) => Object.assign({ id, goal, start, layout, name, help }, extra);
-  return {
+  const X_ = {
     chess: G('chess', 1, chess, 'strip', ['الشطرنج', 'Échecs', 'Chess'], ['المس قطعتك ثم المربع المضيء. من يُميت ملك خصمه يفوز.', 'Touche ta pièce puis une case allumée. Mets le roi mat.', 'Tap your piece, then a lit square. Checkmate the king.'], { turns: true }),
     basket: G('basket', 5, basket, 'split', ['كرة السلة', 'Basket', 'Basketball'], ['ارمِ حين يقابل خطك السلة المتحركة.', 'Lance quand ta ligne croise le panier.', 'Shoot when your line meets the moving hoop.']),
     darts: G('darts', 21, darts, 'split', ['السهام', 'Fléchettes', 'Darts'], ['ارمِ حين يكون المؤشر في الوسط. أول من يجمع 21 يفوز.', 'Lance quand la mire est au centre. Le premier à 21.', 'Throw when the sight is near the centre. First to 21.']),
     moles: G('moles', 15, moles, 'split', ['صيد الفئران', 'La taupe', 'Whack a mole'], ['اضرب الفأر، واحذر القنبلة: تنقصك 3.', 'Tape la taupe, évite la bombe : −3.', 'Hit the mole, avoid the bomb: −3.']),
     snake: G('snake', 3, snake, 'ctl', ['الثعبان', 'Serpent', 'Snake'], ['كُل 5 تفاحات أو اجعل خصمك يصطدم.', 'Mange 5 pommes ou fais percuter l’adversaire.', 'Eat 5 apples or make the other one crash.'])
   };
+  [['basket', HOOPS], ['darts', BOARDS], ['snake', MAZES]].forEach(([id, list]) => { X_[id].themes = list.map((m) => m[0]); X_[id].maps = X_[id].themes.map((t) => Gfx.names[t]); });
+  return X_;
 };

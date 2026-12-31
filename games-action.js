@@ -1,7 +1,8 @@
 /* ألعاب الحركة: ساحة كاملة وزر واحد لكل لاعب (اللاعب 1 أسفل، اللاعب 2 أعلى) */
 window.ActionGames = function (H) {
   'use strict';
-  const { rnd, SFX, sprite, field, court, tr, holdText } = H;
+  const { rnd, SFX, sprite, field, court, tr, holdText, runners } = H;
+  const TH = Gfx.themes;
   const INK = '#2a1a3e', COL = ['#2f9bff', '#ff4d5e'], TAU = Math.PI * 2;
 
   // ---------- أدوات رسم ----------
@@ -21,6 +22,18 @@ window.ActionGames = function (H) {
     if (face.complete && face.naturalWidth) c.drawImage(face, -r * .82, -r * .86, r * 1.64, r * 1.64);
     c.restore();
   }
+  // الشخصية كاملة فوق حلقة بلون فريقها
+  function player(c, p, i, r, R, moving, dt) {
+    c.save(); c.translate(p.x, p.y); if (i) c.rotate(Math.PI);
+    shadow(c, 0, r * .25, r);
+    c.beginPath(); c.ellipse(0, r * .3, r, r * .72, 0, 0, TAU); c.fillStyle = COL[i]; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.ellipse(0, r * .3, r * .66, r * .46, 0, 0, TAU); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+    const vx = (i ? -1 : 1) * p.vx;
+    if (moving) p.flip = vx < 0;
+    R.draw(c, 0, r * .55, r * 3.3, !!p.flip, moving, dt);
+    c.restore();
+  }
+  const byDepth = (P) => [0, 1].sort((a, b) => P[a].y - P[b].y);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // زر كبير في ركن كل لاعب، يعمل باللمس المتعدد
@@ -59,46 +72,66 @@ window.ActionGames = function (H) {
   }
 
   // ---------- سومو ----------
+  // th: العالم، size: حجم الحلبة، drag: الانزلاق، posts: أعمدة نسبة للحلبة، sq: مربعة، shrink: تضيق، move: تتحرك، hole: حفرة، wind
+  const SUMO = [
+    { th: 0 }, { th: 2, drag: .5 }, { th: 7, shrink: 1 }, { th: 1, sq: 1 }, { th: 9, move: 1 }, { th: 5, posts: [[.45, 0], [-.45, 0]] }, { th: 3, wind: 1 }, { th: 8, posts: [[0, 0]] },
+    { th: 6, hole: .2 }, { th: 12, size: .8 }, { th: 10, posts: [[0, .5], [0, -.5], [.5, 0], [-.5, 0]], size: 1.05 }, { th: 11, shrink: 1, sq: 1 }, { th: 13, drag: .35, size: 1.05 }, { th: 14, move: 1, sq: 1 }, { th: 4, hole: .16, posts: [[.6, 0], [-.6, 0]] }
+  ];
   function sumo(g) {
-    const f = field(g), { c, W, H: Hh } = f, ring = Math.min(W * .46, Hh * .34), r = ring * .2, cx = W / 2, cy = Hh / 2;
-    const B = buttons(g, holdText), faces = [sprite(0), sprite(1)];
-    let P, busy;
-    const reset = () => { busy = false; P = [body(cx, cy + ring * .55, -Math.PI / 2), body(cx, cy - ring * .55, Math.PI / 2)]; };
+    const M = SUMO[g.map || 0], A = TH[M.th];
+    const f = field(g), { c, W, H: Hh } = f, ring0 = Math.min(W * .45, Hh * .33) * (M.size || 1), r = ring0 * .17;
+    const B = buttons(g, holdText), R = runners(), bg = Gfx.ground(M.th, W, Hh);
+    let P, busy, ring, cx, cy, time = 0;
+    const reset = () => { busy = false; time = 0; ring = ring0; cx = W / 2; cy = Hh / 2; P = [body(cx, cy + ring * .6, -Math.PI / 2), body(cx, cy - ring * .6, Math.PI / 2)]; };
     reset();
+    const posts = () => (M.posts || []).map(([x, y]) => ({ x: cx + x * ring, y: cy + y * ring, r: ring * .1 }));
+    const outOf = (p) => (M.sq ? Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)) > ring * .92 : Math.hypot(p.x - cx, p.y - cy) > ring) || (M.hole && Math.hypot(p.x - cx, p.y - cy) < ring * M.hole);
     g.loop((dt) => {
       if (dt && !busy) {
-        P.forEach((p, i) => drive(p, B.held[i], dt, ring * 5.2, 3.6));
+        time += dt;
+        if (M.shrink) ring = ring0 * Math.max(.6, 1 - Math.max(0, time - 4) * .025);
+        if (M.move) { const nx = W / 2 + Math.sin(time * .9) * W * .08, dx = nx - cx; cx = nx; P.forEach((p) => { p.x += dx; }); }
+        P.forEach((p, i) => {
+          drive(p, B.held[i], dt, ring0 * 5.2, 3.6);
+          if (M.drag) { const back = Math.pow(.12, -dt * M.drag); p.vx *= back; p.vy *= back; }
+          if (M.wind) p.x += Math.sin(time * 1.3) * ring0 * .12 * dt;
+          posts().forEach((q) => { const d = Math.hypot(p.x - q.x, p.y - q.y) || 1; if (d >= r + q.r) return; const nx = (p.x - q.x) / d, ny = (p.y - q.y) / d, v = p.vx * nx + p.vy * ny; p.x = q.x + nx * (r + q.r); p.y = q.y + ny * (r + q.r); if (v < 0) { p.vx -= 2 * v * nx; p.vy -= 2 * v * ny; SFX.hit(); } });
+        });
         bump(P[0], P[1], r * 2, 1, 1, 1.15);
-        const out = P.map((p) => Math.hypot(p.x - cx, p.y - cy) > ring);
+        const out = P.map(outOf);
         if (out[0] || out[1]) { busy = true; if (out[0] && out[1]) g.later(reset, 800); else g.point(out[0] ? 1 : 0, reset); }
       }
-      c.fillStyle = '#f2c57c'; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = 'rgba(160,100,40,.18)'; for (let y = 0; y < Hh; y += 34) c.fillRect(0, y, W, 15);
-      disc(c, cx, cy + 9, ring + 12, '#8a5a3b', 4); disc(c, cx, cy, ring + 12, '#e9a85b', 4); disc(c, cx, cy, ring, '#fff1d0', 4);
-      c.strokeStyle = 'rgba(42,26,62,.25)'; c.lineWidth = 6; c.beginPath(); c.arc(cx, cy, ring * .42, 0, TAU); c.stroke();
-      P.forEach((p, i) => { if (!B.held[i]) arrow(c, p.x, p.y, p.a, r + 6, r * 1.1, '#fff'); hero(c, p, i, r, faces[i]); });
+      c.drawImage(bg, 0, 0, W, Hh);
+      const shape = (rad, dy) => { c.beginPath(); if (M.sq) c.roundRect(cx - rad * .92, cy - rad * .92 + dy, rad * 1.84, rad * 1.84, 18); else c.arc(cx, cy + dy, rad, 0, TAU); };
+      const fill = (rad, dy, col) => { shape(rad, dy); c.fillStyle = col; c.fill(); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); };
+      fill(ring + 14, 12, Gfx.shade(A.accent, -.45)); fill(ring + 14, 0, A.accent); fill(ring, 0, Gfx.shade(A.g, .45));
+      c.save(); shape(ring, 0); c.clip(); c.globalAlpha = .28; c.drawImage(bg, 0, 0, W, Hh); c.globalAlpha = 1; c.restore();
+      c.strokeStyle = 'rgba(27,18,51,.28)'; c.lineWidth = 6; shape(ring * .44, 0); c.stroke();
+      if (M.hole) { disc(c, cx, cy, ring * M.hole, '#1b1233', 5); disc(c, cx, cy + 5, ring * M.hole * .7, '#000', 0); }
+      posts().forEach((q) => Gfx.post(c, q.x, q.y, q.r, A));
+      byDepth(P).forEach((i) => { const p = P[i]; if (!B.held[i]) arrow(c, p.x, p.y, p.a, r + 8, r * 1.3, '#fff'); player(c, p, i, r, R[i], B.held[i] && !busy, dt); });
     });
   }
 
   // ---------- كرة القدم ----------
-  // لكل ملعب أرضية واحتكاك وعوائق تخصه. العوائق [x, y, نصف قطر] نسباً من العرض والارتفاع
+  // لكل ملعب عالمه واحتكاكه وعوائقه. العوائق [x, y, نصف قطر] نسباً من العرض والارتفاع
+  const PM = (th, o) => Object.assign({ th, drag: .5, grip: 1, goal: .46, bumps: [] }, o);
   const PITCHES = [
-    { name: ['العشب', 'Gazon', 'Grass'], bg: '#4cc05f', band: 'rgba(255,255,255,.09)', line: '#fff', drag: .5, grip: 1, goal: .46, bumps: [] },
-    { name: ['الشاطئ', 'Plage', 'Beach'], bg: '#f4d58d', band: 'rgba(255,255,255,.22)', line: '#fff', drag: .2, grip: .85, goal: .5, bumps: [[.2, .5, .065], [.8, .5, .065]], deco: 'sea' },
-    { name: ['الجليد', 'Glace', 'Ice'], bg: '#cfeefa', band: 'rgba(255,255,255,.5)', line: '#4f8ff7', drag: .88, grip: .6, goal: .42, bumps: [], deco: 'snow' },
-    { name: ['الليل', 'Nuit', 'Night'], bg: '#1f3a63', band: 'rgba(255,255,255,.05)', line: '#7ff3ff', drag: .5, grip: 1, goal: .4, bumps: [[.3, .34, .05], [.7, .66, .05], [.7, .34, .05], [.3, .66, .05]], deco: 'stars' },
-    { name: ['قاعة الخشب', 'Parquet', 'Indoor'], bg: '#d99a5b', band: 'rgba(120,60,20,.16)', line: '#fff', drag: .55, grip: 1.15, goal: .56, bumps: [[.5, .5, .09]], deco: 'planks' },
-    { name: ['الوحل', 'Boue', 'Mud'], bg: '#9b7653', band: 'rgba(60,35,15,.18)', line: '#f3e2c7', drag: .1, grip: .8, goal: .6, bumps: [], deco: 'mud' },
-    { name: ['الفضاء', 'Espace', 'Space'], bg: '#2a1f55', band: 'rgba(255,255,255,.04)', line: '#c9a7ff', drag: .8, grip: .75, goal: .46, bumps: [[.5, .36, .06], [.5, .64, .06]], deco: 'stars' }
+    PM(0), PM(3, { drag: .2, grip: .85, goal: .5, bumps: [[.2, .5, .065], [.8, .5, .065]] }), PM(2, { drag: .88, grip: .6, goal: .42 }),
+    PM(6, { goal: .4, bumps: [[.3, .34, .05], [.7, .66, .05], [.7, .34, .05], [.3, .66, .05]] }), PM(12, { drag: .55, grip: 1.15, goal: .56, bumps: [[.5, .5, .09]] }),
+    PM(13, { drag: .1, grip: .8, goal: .6 }), PM(9, { drag: .8, grip: .75, bumps: [[.5, .36, .06], [.5, .64, .06]] }), PM(10, { balls: 2 }),
+    PM(1, { wind: 1 }), PM(7, { move: 1, goal: .42 }), PM(8, { goal: .66, bumps: [[.36, .12, .045], [.64, .12, .045], [.36, .88, .045], [.64, .88, .045]] }),
+    PM(5, { bumps: [[.12, .5, .07], [.31, .5, .07], [.69, .5, .07], [.88, .5, .07]] }), PM(4, { move: 2, goal: .5 }), PM(11, { wind: 1, balls: 2, goal: .4 }), PM(14, { drag: .7, grip: 1.25, move: 1, bumps: [[.2, .3, .05], [.8, .7, .05]] })
   ];
-  function scatter(c, W, Hh, color, n, r) { for (let k = 0; k < n; k++) disc(c, (k * 137 + 23) % W, (k * 211 + 41) % Hh, r * (1 + (k % 3) * .5), color, 0); }
   function soccer(g) {
     const P0 = PITCHES[g.map || 0];
     const f = field(g), { c, W, H: Hh } = f, r = Math.min(W, Hh) * .082, br = r * .62, goal = W * P0.goal, m = 16;
-    const B = buttons(g, holdText), faces = [sprite(0), sprite(1)];
+    const B = buttons(g, holdText), R = runners(), A = TH[P0.th], bg = Gfx.ground(P0.th, W, Hh);
+    let time = 0, spin = 0;
     const bumps = P0.bumps.map(([x, y, rr]) => [W * x, Hh * y, W * rr]);
-    let P, ball, busy, still = 0;
-    const reset = () => { busy = false; still = 0; P = [body(W / 2, Hh * .78, -Math.PI / 2), body(W / 2, Hh * .22, Math.PI / 2)]; ball = body(W / 2 + (rnd(2) ? 3 : -3), Hh / 2 + (bumps.some((b) => b[0] === W / 2 && b[1] === Hh / 2) ? Hh * .1 * (rnd(2) ? 1 : -1) : 0)); };
+    let P, ball, extra, busy, still = 0;
+    const moving = () => (P0.move ? (P0.move === 2 ? [-1, 1] : [1]).map((k) => [W / 2 + Math.sin(time * 1.1) * k * W * .3, Hh * (P0.move === 2 ? .5 + k * .14 : .5), W * .07]) : []);
+    const reset = () => { busy = false; still = 0; P = [body(W / 2, Hh * .78, -Math.PI / 2), body(W / 2, Hh * .22, Math.PI / 2)]; const mid = bumps.some((b) => b[0] === W / 2 && b[1] === Hh / 2) || P0.move === 1; ball = body(W / 2 + (rnd(2) ? 3 : -3), Hh / 2 + (mid ? Hh * .12 * (rnd(2) ? 1 : -1) : 0)); extra = P0.balls === 2 ? body(W * .3, Hh / 2) : null; };
     reset();
     const wall = (p, rad, open) => {
       if (p.x < m + rad) { p.x = m + rad; p.vx = Math.abs(p.vx) * .8; }
@@ -107,7 +140,7 @@ window.ActionGames = function (H) {
       if (p.y < m + rad) { p.y = m + rad; p.vy = Math.abs(p.vy) * .8; }
       if (p.y > Hh - m - rad) { p.y = Hh - m - rad; p.vy = -Math.abs(p.vy) * .8; }
     };
-    const rock = (p, rad) => bumps.forEach(([x, y, rr]) => {
+    const rock = (p, rad) => bumps.concat(moving()).forEach(([x, y, rr]) => {
       const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1;
       if (d >= rr + rad) return;
       const nx = dx / d, ny = dy / d, v = p.vx * nx + p.vy * ny;
@@ -116,6 +149,7 @@ window.ActionGames = function (H) {
     });
     g.loop((dt) => {
       if (dt && !busy) {
+        time += dt; spin += Math.hypot(ball.vx, ball.vy) * dt / br * .4;
         const h = dt / 3;
         for (let s = 0; s < 3; s++) {
           P.forEach((p, i) => {
@@ -123,33 +157,36 @@ window.ActionGames = function (H) {
             if (P0.grip < .8) { const back = Math.pow(3, h); p.vx *= back; p.vy *= back; }   // انزلاق
             wall(p, r); rock(p, r);
           });
-          const drag = Math.pow(P0.drag, h); ball.vx *= drag; ball.vy *= drag; ball.x += ball.vx * h; ball.y += ball.vy * h;
-          P.forEach((p) => bump(p, ball, r + br, 3, 1, .9));
-          rock(ball, br); wall(ball, br, true);
+          [ball, extra].forEach((o) => {
+            if (!o) return;
+            const drag = Math.pow(P0.drag, h); o.vx *= drag; o.vy *= drag;
+            if (P0.wind) o.vx += Math.sin(time * .8) * W * .35 * h;
+            o.x += o.vx * h; o.y += o.vy * h;
+            P.forEach((p) => bump(p, o, r + br, 3, 1, .9));
+            rock(o, br); wall(o, br, true);
+          });
+          if (extra) bump(ball, extra, br * 2, 1, 1, .9);
           bump(P[0], P[1], r * 2, 1, 1, .8);
         }
         // الكرة المحشورة في ركن تُدفع نحو الوسط
         const corner = (ball.x < m + br * 3 || ball.x > W - m - br * 3) && (ball.y < m + br * 3 || ball.y > Hh - m - br * 3);
         still = corner ? still + dt : 0;
         if (still > 1) { still = 0; ball.vx = (W / 2 - ball.x) * 1.6; ball.vy = (Hh / 2 - ball.y) * .9; }
-        if (ball.y < m - br || ball.y > Hh - m + br) { busy = true; g.point(ball.y < Hh / 2 ? 0 : 1, reset); }
+        const inGoal = [ball, extra].find((o) => o && (o.y < m - br || o.y > Hh - m + br));
+        if (inGoal) { busy = true; g.point(inGoal.y < Hh / 2 ? 0 : 1, reset); }
       }
-      c.fillStyle = P0.bg; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = P0.band;
-      if (P0.deco === 'planks') for (let x = 0; x < W; x += 34) c.fillRect(x, 0, 16, Hh);
-      else for (let y = 0; y < Hh; y += 80) c.fillRect(0, y, W, 40);
-      if (P0.deco === 'snow') scatter(c, W, Hh, '#fff', 60, 2);
-      if (P0.deco === 'stars') scatter(c, W, Hh, 'rgba(255,255,255,.6)', 70, 1);
-      if (P0.deco === 'mud') scatter(c, W, Hh, 'rgba(70,40,18,.35)', 30, 9);
-      if (P0.deco === 'sea') { c.fillStyle = '#5fd0ee'; [0, W - 12].forEach((x) => c.fillRect(x, 0, 12, Hh)); scatter(c, W, Hh, 'rgba(180,130,60,.3)', 60, 2); }
-      c.strokeStyle = P0.line; c.lineWidth = 4; c.strokeRect(m, m, W - 2 * m, Hh - 2 * m);
+      c.drawImage(bg, 0, 0, W, Hh);
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.strokeRect(m, m, W - 2 * m, Hh - 2 * m);
       c.beginPath(); c.moveTo(m, Hh / 2); c.lineTo(W - m, Hh / 2); c.stroke(); c.beginPath(); c.arc(W / 2, Hh / 2, W * .17, 0, TAU); c.stroke();
-      [0, Hh - m - 2].forEach((y, i) => box(c, (W - goal) / 2, y, goal, m + 2, 5, COL[i ? 0 : 1]));
-      bumps.forEach(([x, y, rr]) => { shadow(c, x, y, rr); disc(c, x, y, rr, '#ffd23f'); disc(c, x, y, rr * .6, '#ff5263'); disc(c, x, y, rr * .22, '#fff', 0); });
-      P.forEach((p, i) => { if (!B.held[i]) arrow(c, p.x, p.y, p.a, r + 6, r * 1.2, '#ffd23f'); hero(c, p, i, r, faces[i]); });
-      shadow(c, ball.x, ball.y, br); disc(c, ball.x, ball.y, br, '#fff');
-      for (let k = 0; k < 5; k++) disc(c, ball.x + Math.cos(k * 1.257) * br * .6, ball.y + Math.sin(k * 1.257) * br * .6, br * .17, INK, 0);
-      disc(c, ball.x, ball.y, br * .28, INK, 0);
+      [0, 1].forEach((i) => {
+        const y = i ? Hh - m - 2 : 0, gx = (W - goal) / 2;
+        box(c, gx, y, goal, m + 2, 5, COL[i ? 0 : 1]);
+        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; for (let x = gx + 10; x < gx + goal; x += 12) { c.beginPath(); c.moveTo(x, y + 2); c.lineTo(x, y + m); c.stroke(); }
+        [gx, gx + goal].forEach((x) => disc(c, x, i ? Hh - m : m, 7, '#fff'));
+      });
+      bumps.concat(moving()).forEach(([x, y, rr]) => Gfx.post(c, x, y, rr, A));
+      byDepth(P).forEach((i) => { const p = P[i]; if (!B.held[i]) arrow(c, p.x, p.y, p.a, r + 8, r * 1.3, '#ffd23f'); player(c, p, i, r, R[i], B.held[i] && !busy, dt); });
+      [ball, extra].forEach((o) => { if (o) Gfx.ball(c, o.x, o.y, br, spin); });
     });
   }
 
@@ -162,25 +199,26 @@ window.ActionGames = function (H) {
   // ---------- معركة الدبابات ----------
   // نصف الخريطة العلوي فقط: [x, y, قوة] والنصف السفلي انعكاسه. القوة 9 = حجر لا يتكسر، 2 = صندوق
   const ARENAS = [
-    { name: ['الصحراء', 'Désert', 'Desert'], bg: '#e5c07b', tile: 'rgba(150,100,40,.1)', plant: '#6cc261', crate: ['#8a5a3b', '#d9a066'],
-      half: [[.28, .3, 2], [.5, .27, 2], [.72, .3, 2], [.5, .5, 9], [.39, .5, 2], [.1, .5, 9]] },
-    { name: ['الثلج', 'Neige', 'Snow'], bg: '#e8f6ff', tile: 'rgba(90,150,210,.12)', plant: '#8fd0e8', crate: ['#4f8fb8', '#a9e2ff'],
-      half: [[.2, .28, 9], [.31, .28, 2], [.8, .4, 9], [.69, .4, 2], [.44, .5, 2], [.56, .5, 2]] },
-    { name: ['المدينة', 'Ville', 'City'], bg: '#8b8fa3', tile: 'rgba(255,255,255,.1)', plant: '#b9bdd0', crate: ['#a44a3f', '#e2735f'],
-      half: [[.22, .34, 9], [.33, .34, 9], [.22, .42, 9], [.78, .34, 9], [.67, .34, 9], [.78, .42, 9], [.5, .46, 2], [.5, .54, 2]] },
-    { name: ['الغابة', 'Jungle', 'Jungle'], bg: '#6fbf5b', tile: 'rgba(20,80,20,.14)', plant: '#2f9a4a', crate: ['#6e4527', '#b07a46'],
-      half: [[.12, .36, 2], [.23, .36, 2], [.34, .36, 2], [.66, .36, 2], [.77, .36, 2], [.88, .36, 2], [.5, .5, 9], [.5, .28, 2]] },
-    { name: ['القمر', 'Lune', 'Moon'], bg: '#4a4468', tile: 'rgba(255,255,255,.05)', plant: '#7d75a3', crate: ['#3b6f8a', '#63c3d9'],
-      half: [[.35, .4, 9], [.65, .4, 9], [.35, .5, 2], [.65, .5, 2], [.14, .24, 2], [.86, .24, 2]] },
-    { name: ['القلعة', 'Forteresse', 'Fortress'], bg: '#cdb89a', tile: 'rgba(80,60,40,.14)', plant: '#8fa85a', crate: ['#5d5878', '#c9b27c'],
-      half: [[.28, .25, 9], [.72, .25, 9], [.39, .25, 2], [.61, .25, 2], [.28, .33, 2], [.72, .33, 2], [.08, .46, 9], [.19, .46, 2], [.92, .46, 9], [.81, .46, 2], [.5, .5, 9]] },
-    { name: ['المفتوحة', 'Terrain nu', 'Open field'], bg: '#f2a65a', tile: 'rgba(160,60,20,.12)', plant: '#d9773a', crate: ['#8a5a3b', '#d9a066'],
-      half: [[.5, .42, 9]] }
+    { th: 1, half: [[.28, .3, 2], [.5, .27, 2], [.72, .3, 2], [.5, .5, 9], [.39, .5, 2], [.1, .5, 9]] },
+    { th: 2, half: [[.2, .28, 9], [.31, .28, 2], [.8, .4, 9], [.69, .4, 2], [.44, .5, 2], [.56, .5, 2]] },
+    { th: 4, half: [[.22, .34, 9], [.33, .34, 9], [.22, .42, 9], [.78, .34, 9], [.67, .34, 9], [.78, .42, 9], [.5, .46, 2], [.5, .54, 2]] },
+    { th: 5, half: [[.12, .36, 2], [.23, .36, 2], [.34, .36, 2], [.66, .36, 2], [.77, .36, 2], [.88, .36, 2], [.5, .5, 9], [.5, .28, 2]] },
+    { th: 9, half: [[.35, .4, 9], [.65, .4, 9], [.35, .5, 2], [.65, .5, 2], [.14, .24, 2], [.86, .24, 2]] },
+    { th: 14, half: [[.28, .25, 9], [.72, .25, 9], [.39, .25, 2], [.61, .25, 2], [.28, .33, 2], [.72, .33, 2], [.08, .46, 9], [.19, .46, 2], [.92, .46, 9], [.81, .46, 2], [.5, .5, 9]] },
+    { th: 6, half: [[.5, .42, 9]] },
+    { th: 0, half: [[.15,.32,9],[.26,.32,9],[.85,.32,9],[.74,.32,9],[.5,.4,2]] },
+    { th: 3, half: [[.5,.22,9],[.5,.3,9],[.5,.38,2],[.18,.5,2],[.82,.5,2]] },
+    { th: 7, half: [[.1,.3,2],[.21,.33,2],[.32,.36,2],[.43,.39,2],[.54,.42,2],[.9,.5,9]] },
+    { th: 8, half: [[.3,.38,9],[.4,.38,2],[.6,.38,2],[.7,.38,9],[.3,.46,2],[.7,.46,2]] },
+    { th: 11, half: [[.2,.22,2],[.4,.22,2],[.6,.22,2],[.8,.22,2],[.1,.4,2],[.3,.4,9],[.5,.4,2],[.7,.4,9],[.9,.4,2]] },
+    { th: 12, half: [[.5,.3,9],[.39,.38,9],[.61,.38,9],[.28,.46,9],[.72,.46,9]] },
+    { th: 13, half: [[.08,.36,9],[.19,.36,9],[.3,.36,2],[.7,.5,2],[.81,.5,9],[.92,.5,9]] },
+    { th: 10, half: [[.25,.27,2],[.75,.27,2],[.25,.45,2],[.75,.45,2],[.5,.36,9],[.5,.5,9]] }
   ];
   function tanks(g) {
-    const A = ARENAS[g.map || 0];
+    const A = ARENAS[g.map || 0], TA = TH[A.th];
     const f = field(g), { c, W, H: Hh } = f, r = Math.min(W, Hh) * .062, B = buttons(g, holdText), faces = [sprite(0), sprite(1)];
-    const s = r * 1.5;
+    const s = r * 1.5, bg = Gfx.ground(A.th, W, Hh), CRATE = ['#8a5a3b', '#d9a066'];
     let T, shots, busy, cool, fx = [], shake = 0, walls;
     const block = (x, y, hp) => ({ x: x - s / 2, y: y - s / 2, hp });
     const reset = () => {
@@ -219,7 +257,7 @@ window.ActionGames = function (H) {
           const w = walls.find((o) => inside(o, q.x, q.y, 5));
           if (w) {
             SFX.hit();
-            if (w.hp < 9 && --w.hp <= 0) { walls.splice(walls.indexOf(w), 1); burst(fx, q.x, q.y, A.crate, 14, 150); }
+            if (w.hp < 9 && --w.hp <= 0) { walls.splice(walls.indexOf(w), 1); burst(fx, q.x, q.y, CRATE, 14, 150); }
             else burst(fx, q.x, q.y, ['#ffd23f', '#fff'], 6, 100);
             return false;
           }
@@ -233,16 +271,13 @@ window.ActionGames = function (H) {
       }
       c.save();
       if (shake > 0) c.translate((Math.random() - .5) * 12, (Math.random() - .5) * 12);
-      c.fillStyle = A.bg; c.fillRect(-10, -10, W + 20, Hh + 20);
-      for (let y = 0; y * 48 < Hh; y++) for (let x = 0; x * 48 < W; x++) if ((x + y) % 2) { c.fillStyle = A.tile; c.fillRect(x * 48, y * 48, 48, 48); }
-      for (let k = 0; k < 14; k++) { const x = (k * 173 + 30) % W, y = (k * 251 + 60) % Hh; [-7, 0, 7].forEach((d) => disc(c, x + d, y - (d ? 0 : 5), 6, A.plant, 0)); }
+      c.drawImage(bg, -10, -10, W + 20, Hh + 20);
       walls.forEach((w) => {
-        box(c, w.x, w.y + 5, s, s - 2, 7, w.hp > 8 ? '#5d5878' : A.crate[0]);
-        box(c, w.x, w.y - 2, s, s - 2, 7, w.hp > 8 ? '#a7a2c0' : A.crate[1]);
-        c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath();
-        if (w.hp > 8) { c.moveTo(w.x + 6, w.y + s * .45); c.lineTo(w.x + s - 6, w.y + s * .45); }
-        else { c.moveTo(w.x + 6, w.y + 4); c.lineTo(w.x + s - 6, w.y + s - 10); c.moveTo(w.x + s - 6, w.y + 4); c.lineTo(w.x + 6, w.y + s - 10); }
-        if (w.hp === 1) { c.moveTo(w.x + s * .5, w.y - 2); c.lineTo(w.x + s * .35, w.y + s * .4); c.lineTo(w.x + s * .6, w.y + s * .7); }
+        Gfx.block(c, w.x, w.y - 3, s, s + 2, w.hp > 8 ? TA.wall : 'wood', 7);
+        if (w.hp > 8) return;
+        c.strokeStyle = INK; c.lineWidth = 3; c.beginPath();
+        c.moveTo(w.x + 6, w.y + 3); c.lineTo(w.x + s - 6, w.y + s - 11); c.moveTo(w.x + s - 6, w.y + 3); c.lineTo(w.x + 6, w.y + s - 11);
+        if (w.hp === 1) { c.moveTo(w.x + s * .5, w.y - 3); c.lineTo(w.x + s * .3, w.y + s * .4); c.lineTo(w.x + s * .62, w.y + s * .75); }
         c.stroke();
       });
       T.forEach((t, i) => {
@@ -264,49 +299,38 @@ window.ActionGames = function (H) {
 
   // ---------- سباق السيارات ----------
   // كل حلبة منحنى مغلق: n يربّع الشكل، و k/a/p تضيف انبعاجات
+  // كل حلبة منحنى مغلق: n يربّع الشكل و waves تضيف انبعاجات، أو pts نقاط حرة. boost دفعة، oil زيت، grip التماسك
+  const TK = (ar, fr, en, th, o) => Object.assign({ name: [ar, fr, en], th, n: 2.5, waves: [], boost: [], oil: [], grip: 1, w: .115 }, o);
   const TRACKS = [
-    { name: ['البيضوية', 'Ovale', 'Oval'], n: 3.4, waves: [], th: 'grass' },
-    { name: ['الفول', 'Haricot', 'Bean'], n: 2.6, waves: [[1, .2, 0]], th: 'beach' },
-    { name: ['الساعة الرملية', 'Sablier', 'Hourglass'], n: 2.6, waves: [[2, -.22, 0]], th: 'desert' },
-    { name: ['المثلث', 'Triangle', 'Triangle'], n: 2, waves: [[3, .14, .5]], th: 'snow' },
-    { name: ['المربع', 'Carré', 'Square'], n: 6, waves: [], th: 'city' },
-    { name: ['المتعرجة', 'Sinueuse', 'Wavy'], n: 2.8, waves: [[5, .08, 0]], th: 'jungle' },
-    { name: ['الماسة', 'Diamant', 'Diamond'], n: 1.45, waves: [], th: 'night' },
-    { name: ['النجمة', 'Étoile', 'Star'], n: 2.2, waves: [[4, .14, 0]], th: 'lava' },
-    { name: ['البيضة', 'Œuf', 'Egg'], n: 2.3, waves: [[1, .14, 1.571], [3, .05, 0]], th: 'candy' },
-    { name: ['الملتوية', 'Tordue', 'Twisted'], n: 2.6, waves: [[2, .12, 1.2], [3, .1, 0]], th: 'space' }
+    TK('البيضوية', 'Ovale', 'Oval', 10, { n: 3.4, boost: [.3] }),
+    TK('الشاطئ', 'Plage', 'Beach', 3, { waves: [[1, .2, 0]] }),
+    TK('الساعة الرملية', 'Sablier', 'Hourglass', 1, { n: 2.6, waves: [[2, -.22, 0]] }),
+    TK('المثلث الجليدي', 'Triangle gelé', 'Frozen triangle', 2, { n: 2, waves: [[3, .14, .5]], grip: .6 }),
+    TK('شوارع المدينة', 'Centre-ville', 'Downtown', 4, { n: 6, oil: [.4, .72] }),
+    TK('أدغال متعرجة', 'Jungle sinueuse', 'Jungle snake', 5, { n: 2.8, waves: [[5, .08, 0]], w: .1 }),
+    TK('ماسة الليل', 'Diamant', 'Night diamond', 6, { n: 1.45, boost: [.12, .62] }),
+    TK('نجمة البركان', 'Étoile de lave', 'Lava star', 7, { n: 2.2, waves: [[4, .14, 0]], w: .1 }),
+    TK('بيضة الحلوى', 'Œuf sucré', 'Candy egg', 8, { n: 2.3, waves: [[1, .14, 1.571], [3, .05, 0]], boost: [.5] }),
+    TK('المجرة', 'Galaxie', 'Galaxy', 9, { n: 2.6, waves: [[2, .12, 1.2], [3, .1, 0]], boost: [.2, .7], grip: .8, w: .1 }),
+    TK('زاوية القاعة', 'Le coude', 'Elbow', 12, { pts: [[0, 0], [.5, 0], [.55, .45], [1, .52], [1, 1], [0, 1]], w: .1 }),
+    TK('حدوة الحصان', 'Fer à cheval', 'Horseshoe', 13, { pts: [[0, 0], [.28, 0], [.34, .34], [.5, .44], [.66, .34], [.72, 0], [1, 0], [1, .6], [.82, .93], [.5, 1], [.18, .93], [0, .6]], w: .085 }),
+    TK('القلب المظلم', 'Cœur hanté', 'Haunted heart', 11, { pts: [[.5, .2], [.72, 0], [.97, .08], [1, .34], [.78, .68], [.5, 1], [.22, .68], [0, .34], [.03, .08], [.28, 0]], w: .1, oil: [.45] }),
+    TK('مضمار المصنع', 'L’usine', 'Factory', 14, { pts: [[0, 0], [1, 0], [1, .28], [.7, .4], [.7, .6], [1, .72], [1, 1], [0, 1], [0, .72], [.3, .6], [.3, .4], [0, .28]], w: .08, boost: [.05, .55] }),
+    TK('المرج الكبير', 'Grand prix', 'Grand prix', 0, { pts: [[0, .08], [.3, 0], [.45, .2], [.7, 0], [1, .12], [.82, .4], [1, .66], [.92, 1], [.55, .84], [.2, 1], [0, .76], [.16, .48]], w: .085, oil: [.3], boost: [.75] })
   ];
-  const THEMES = {
-    grass: { bg: '#5ecb6b', road: '#6d6789', kerb: '#ff5263', deco: ['#2f9a4a', '#4cc05f'] },
-    beach: { bg: '#f4d58d', road: '#8d8399', kerb: '#2f9bff', deco: ['#1fa98a', '#5fd0ee'] },
-    desert: { bg: '#e8b06a', road: '#7a6470', kerb: '#d6453c', deco: ['#4f9a55', '#c58a4a'] },
-    snow: { bg: '#e8f6ff', road: '#7b86a8', kerb: '#4f8ff7', deco: ['#3d8f7a', '#ffffff'] },
-    city: { bg: '#9a9db1', road: '#4d4a63', kerb: '#ffd23f', deco: ['#6a5cff', '#ff8a2a'] },
-    jungle: { bg: '#3f9a4d', road: '#8a6a4f', kerb: '#ffd23f', deco: ['#1f6b33', '#7ccf5a'] },
-    night: { bg: '#1c2450', road: '#3b3866', kerb: '#2fe0ff', deco: ['#ffd23f', '#8d6bff'] },
-    lava: { bg: '#5a2330', road: '#4a3f52', kerb: '#ff8a2a', deco: ['#ff5a2a', '#ffd23f'] },
-    candy: { bg: '#ffc2dd', road: '#8d5fb8', kerb: '#ffffff', deco: ['#ff5a9a', '#5fe0c8'] },
-    space: { bg: '#24184a', road: '#5a4f8a', kerb: '#c9a7ff', deco: ['#ffffff', '#ff9ad5'] }
-  };
-  const CARS = [['رياضية', 'Sport', 'Sports'], ['فورمولا', 'Formule', 'Formula'], ['شاحنة', 'Camion', 'Truck'], ['عربة الرمال', 'Buggy', 'Buggy'], ['صاروخية', 'Fusée', 'Rocket'], ['كلاسيكية', 'Rétro', 'Classic']];
-  // يرسم السيارة متجهة نحو اليمين بعرض w وارتفاع h
-  function car(c, kind, w, h, color) {
-    const wheels = (ww, wh, out) => [[-w * .34, -h / 2 - out], [w * .18, -h / 2 - out], [-w * .34, h / 2 + out - wh], [w * .18, h / 2 + out - wh]].forEach(([x, y]) => box(c, x, y, ww, wh, 3, INK));
-    const tri = (pts, fill) => { c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = fill; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); };
-    if (kind === 1) { wheels(w * .26, h * .36, h * .2); box(c, -w * .56, -h * .55, w * .14, h * 1.1, 3, '#fffaf2'); box(c, w * .42, -h * .5, w * .13, h, 3, '#fffaf2'); box(c, -w * .45, -h * .24, w * .92, h * .48, h * .22, color); }
-    else if (kind === 2) { wheels(w * .24, h * .34, h * .12); box(c, -w * .55, -h * .52, w * .7, h * 1.04, 4, '#d9a066'); box(c, -w * .4, -h * .3, w * .2, h * .6, 3, '#b07a46'); box(c, w * .14, -h * .48, w * .38, h * .96, 7, color); box(c, w * .38, -h * .36, w * .1, h * .72, 3, '#d7f1ff'); }
-    else if (kind === 3) { wheels(w * .3, h * .46, h * .26); box(c, -w * .42, -h * .34, w * .86, h * .68, h * .2, color); c.strokeStyle = INK; c.lineWidth = 4; c.strokeRect(-w * .2, -h * .34, w * .34, h * .68); box(c, w * .4, -h * .28, w * .12, h * .14, 2, '#ffd23f'); box(c, w * .4, h * .14, w * .12, h * .14, 2, '#ffd23f'); }
-    else if (kind === 4) { tri([[-w * .52, -h * .2], [-w * .82, 0], [-w * .52, h * .2]], '#ff9a3d'); tri([[-w * .2, -h * .3], [-w * .55, -h * .75], [-w * .5, -h * .2]], '#fffaf2'); tri([[-w * .2, h * .3], [-w * .55, h * .75], [-w * .5, h * .2]], '#fffaf2'); tri([[-w * .5, -h * .36], [w * .2, -h * .36], [w * .6, 0], [w * .2, h * .36], [-w * .5, h * .36]], color); box(c, w * .14, -h * .2, w * .16, h * .4, h * .18, '#d7f1ff'); }
-    else if (kind === 5) { wheels(w * .2, h * .3, h * .08); box(c, -w / 2, -h * .42, w, h * .84, h * .42, color); box(c, -w * .28, -h * .34, w * .42, h * .68, h * .2, '#fffaf2'); box(c, w * .46, -h * .14, w * .09, h * .28, 3, '#ffd23f'); }
-    else { wheels(w * .24, h * .32, h * .14); box(c, -w / 2, -h / 2, w, h, h * .4, color); box(c, w * .2, -h * .34, w * .16, h * .68, 4, '#d7f1ff'); box(c, -w * .5, -h * .5, w * .1, h, 3, INK); }
-  }
   // نقاط الحلبة داخل المستطيل، مع المماس والانحناء
   function buildTrack(T, W, Hh, road) {
     const N = 480, pts = [];
     const sup = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2 / T.n);
     for (let k = 0; k < N; k++) {
-      const t = -k / N * TAU, rr = 1 + T.waves.reduce((s, [m, a, p]) => s + a * Math.cos(m * t + p), 0);
-      pts.push({ x: sup(Math.cos(t)) * rr, y: sup(Math.sin(t)) * rr });
+      if (T.pts) {   // منحنى ناعم يمر بالنقاط
+        const P = T.pts, M = P.length, u = k / N * M, a = Math.floor(u), t = u - a, q = (d) => P[(a + d + M) % M];
+        const cr = (j) => .5 * (2 * q(0)[j] + (q(1)[j] - q(-1)[j]) * t + (2 * q(-1)[j] - 5 * q(0)[j] + 4 * q(1)[j] - q(2)[j]) * t * t + (3 * q(0)[j] - q(-1)[j] - 3 * q(1)[j] + q(2)[j]) * t * t * t);
+        pts.push({ x: cr(0), y: cr(1) });
+      } else {
+        const t = -k / N * TAU, rr = 1 + T.waves.reduce((s, [m, a, p]) => s + a * Math.cos(m * t + p), 0);
+        pts.push({ x: sup(Math.cos(t)) * rr, y: sup(Math.sin(t)) * rr });
+      }
     }
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const pad = road + 14;
@@ -328,9 +352,9 @@ window.ActionGames = function (H) {
     return { pts, len, at };
   }
   function race(g) {
-    const T = TRACKS[g.map || 0], TH = THEMES[T.th];
+    const T = TRACKS[g.map || 0], TA = TH[T.th];
     const f = field(g), { c, W, H: Hh } = f, B = buttons(g, holdText), faces = [sprite(0), sprite(1)];
-    const road = Math.min(W * .12, 52), tr_ = buildTrack(T, W, Hh, road), L = tr_.len;
+    const road = Math.min(W * T.w, 50), bg = Gfx.ground(T.th, W, Hh), tr_ = buildTrack(T, W, Hh, road), L = tr_.len;
     const off = [road / 2, -road / 2], kinds = g.cars || [0, 1];
     const cars = [0, 1].map(() => ({ d: 0, v: 0, spin: 0, lap: 0 }));
     let wait = .5, fx = [];
@@ -341,17 +365,19 @@ window.ActionGames = function (H) {
         else cars.forEach((car_, i) => {
           const p = tr_.at(car_.d, off[i]);
           if (car_.spin > 0) { car_.spin -= dt; return; }
-          const top = L * .42, safe = L * .25;
-          car_.v = clamp(car_.v + (B.held[i] ? L * .3 : -L * .45) * dt, 0, top);
+          const at = (car_.d % L) / L, on = (list) => list.some((v) => Math.abs(at - v) < .02);
+          car_.boost = on(T.boost) ? .7 : Math.max(0, (car_.boost || 0) - dt);
+          const slick = on(T.oil);
+          const top = L * (car_.boost > 0 ? .55 : .42), safe = L * (slick ? .14 : .25) * (.5 + T.grip * .5);
+          car_.v = clamp(car_.v + (car_.boost > 0 ? L * .7 : B.held[i] ? L * .3 : -L * .45 * T.grip) * dt, 0, top);
           car_.d += car_.v * dt;
           if (car_.v > safe * .85 && Math.random() < .5) burst(fx, p.x - Math.cos(p.ang) * road * .5, p.y - Math.sin(p.ang) * road * .5, ['rgba(255,255,255,.75)'], 1, 30);
-          if (tr_.at(car_.d, 0).turn && car_.v > safe) { car_.spin = 1.1; car_.v = 0; SFX.bad(); burst(fx, p.x, p.y, ['#ddd', '#ff9a3d'], 16, 130); }
+          if ((tr_.at(car_.d, 0).turn || slick) && car_.v > safe && car_.boost <= 0) { car_.spin = 1.1; car_.v = 0; SFX.bad(); burst(fx, p.x, p.y, ['#ddd', '#ff9a3d'], 16, 130); }
           const lap = Math.floor(car_.d / L);
           if (lap > car_.lap && !g.over) { car_.lap = lap; g.point(i); }
         });
       }
-      c.fillStyle = TH.bg; c.fillRect(0, 0, W, Hh);
-      for (let k = 0; k < 34; k++) disc(c, (k * 149 + 17) % W, (k * 233 + 31) % Hh, 4 + (k % 3) * 2.5, TH.deco[k % 2], 0);
+      c.drawImage(bg, 0, 0, W, Hh);
       c.lineJoin = 'round'; c.lineCap = 'round';
       const N = tr_.pts.length;
       loop(0, N); c.closePath();
@@ -359,18 +385,24 @@ window.ActionGames = function (H) {
       c.lineWidth = road * 2 + 10; c.strokeStyle = '#fffaf2'; c.stroke();
       // حافة ملوّنة عند المنعطفات: هنا تترك الزر
       c.lineCap = 'butt';
-      for (let k = 0; k < N;) { if (!tr_.pts[k].turn) { k++; continue; } let j = k; while (j < N && tr_.pts[j].turn) j++; loop(k, j); c.setLineDash([10, 10]); c.lineWidth = road * 2 + 10; c.strokeStyle = TH.kerb; c.stroke(); c.setLineDash([]); k = j; }
-      loop(0, N); c.closePath(); c.lineWidth = road * 2 - 2; c.strokeStyle = TH.road; c.stroke();
+      for (let k = 0; k < N;) { if (!tr_.pts[k].turn) { k++; continue; } let j = k; while (j < N && tr_.pts[j].turn) j++; loop(k, j); c.setLineDash([10, 10]); c.lineWidth = road * 2 + 10; c.strokeStyle = TA.accent === '#fffaf2' ? '#ff5263' : TA.accent; c.stroke(); c.setLineDash([]); k = j; }
+      loop(0, N); c.closePath(); c.lineWidth = road * 2 - 2; c.strokeStyle = T.grip < .7 ? '#8fb6d8' : '#5d5880'; c.stroke();
+      c.lineWidth = road; c.strokeStyle = 'rgba(255,255,255,.05)'; c.stroke();
+      for (let k = 0; k < N; k += 2) { const p = tr_.pts[k], o = ((k * 37) % 100 / 100 - .5) * road * 1.7; c.fillStyle = k % 4 ? 'rgba(255,255,255,.2)' : 'rgba(20,10,50,.25)'; c.fillRect(p.x - Math.sin(p.ang) * o, p.y + Math.cos(p.ang) * o, 2.2, 2.2); }
       c.setLineDash([14, 14]); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.7)'; c.stroke(); c.setLineDash([]);
       const s0 = tr_.at(0, 0);
       c.save(); c.translate(s0.x, s0.y); c.rotate(s0.ang);
       const n = 8, cell = road * 2 / n;
       for (let k = 0; k < n; k++) { c.fillStyle = k % 2 ? INK : '#fff'; c.fillRect(-7, -road + k * cell, 7, cell); c.fillStyle = k % 2 ? '#fff' : INK; c.fillRect(0, -road + k * cell, 7, cell); }
       c.restore();
+      T.boost.forEach((v) => { const p = tr_.at(v * L, 0); c.save(); c.translate(p.x, p.y); c.rotate(p.ang); [-12, 2, 16].forEach((x) => { c.beginPath(); c.moveTo(x - 6, -road * .7); c.lineTo(x + 6, 0); c.lineTo(x - 6, road * .7); c.lineWidth = 6; c.strokeStyle = '#ffd23f'; c.stroke(); }); c.restore(); });
+      T.oil.forEach((v) => { const p = tr_.at(v * L, 0); [[0, 0, .55], [9, 8, .32], [-10, -7, .28]].forEach(([x, y, k]) => disc(c, p.x + x, p.y + y, road * k, '#1b1233', 0)); disc(c, p.x - 5, p.y - 5, road * .12, 'rgba(160,140,255,.7)', 0); });
       cars.forEach((car_, i) => {
-        const p = tr_.at(car_.d, off[i]), w = road * .92, h = road * .58;
+        const p = tr_.at(car_.d, off[i]), w = road * .96, h = road * .58;
         c.save(); c.translate(p.x, p.y); c.rotate(p.ang + (car_.spin > 0 ? car_.spin * 14 : 0));
-        car(c, kinds[i], w, h, COL[i]);
+        c.fillStyle = 'rgba(12,6,32,.3)'; c.beginPath(); c.ellipse(3, 6, w * .6, h * .65, 0, 0, TAU); c.fill();
+        if (car_.boost > 0) disc(c, -w * .75, 0, h * .25, '#ff9a3d', 2);
+        Gfx.car(c, kinds[i], w, h, COL[i]);
         c.rotate(Math.PI / 2);
         disc(c, 0, w * .06, h * .4, '#fffaf2', 2.5);
         c.beginPath(); c.arc(0, w * .06, h * .38, 0, TAU); c.clip();
@@ -392,13 +424,19 @@ window.ActionGames = function (H) {
     { name: ['القمع', 'L’entonnoir', 'Funnel'], walls: [[0, .6, .2, .025], [.8, .6, .2, .025], [.16, .57, .2, .025], [.64, .57, .2, .025]], posts: [[.5, .66]] },
     { name: ['القلعة', 'Le fort', 'Fort'], walls: [[.32, .57, .36, .022], [.32, .57, .045, .07], [.635, .57, .045, .07]] },
     { name: ['الممر', 'Le couloir', 'Corridor'], walls: [[.3, .56, .04, .2], [.66, .56, .04, .2]], sand: [[.34, .6, .32, .06]] },
-    { name: ['الفوضى', 'Le chaos', 'Chaos'], walls: [[.08, .62, .24, .022], [.55, .7, .26, .022]], posts: [[.46, .6], [.74, .57], [.24, .73]] }
+    { name: ['الفوضى', 'Le chaos', 'Chaos'], walls: [[.08, .62, .24, .022], [.55, .7, .26, .022]], posts: [[.46, .6], [.74, .57], [.24, .73]] },
+    { name: [], walls: [[0, .58, .3, .022], [.7, .58, .3, .022], [.3, .7, .4, .022]] },
+    { name: [], walls: [[.48, .56, .04, .16]], sand: [[.08, .6, .3, .08], [.62, .6, .3, .08]] },
+    { name: [], walls: [], posts: [[.2, .57], [.4, .57], [.6, .57], [.8, .57], [.3, .68], [.5, .68], [.7, .68]] },
+    { name: [], walls: [[.18, .62, .22, .022], [.6, .62, .22, .022], [.39, .72, .22, .022]], posts: [[.5, .57]] },
+    { name: [], walls: [[0, .7, .4, .022], [.2, .6, .4, .022], [.55, .7, .045, .08]] },
+    { name: [], walls: [[.25, .66, .5, .022]], posts: [[.15, .57], [.85, .57]], sand: [[.3, .54, .4, .09]] }
   ];
-  const GREENS = [['#56c465', '#b97f4a', '#d9a066'], ['#4bb3a0', '#8a5a9a', '#e0a0e8'], ['#6cbf4d', '#7b6f8f', '#b7b3cb'], ['#58b0e0', '#d88a3c', '#ffc46b']];
-  function golf(g) {
-    const C_ = COURSES[g.map || 0], G_ = GREENS[(g.map || 0) % GREENS.length];
+  const HOLES = [0, 1, 2, 3, 12, 5, 4, 7, 13, 8, 9, 14, 6, 11, 10];
+    function golf(g) {
+    const C_ = COURSES[g.map || 0], TG = HOLES[g.map || 0], A = TH[TG];
     const f = field(g), { c, W, H: Hh } = f, B = buttons(g, holdText), r = Math.min(W, Hh) * .028, hole = r * 1.9, m = 14;
-    const faces = null; void faces;
+    const bg = Gfx.ground(TG, W, Hh, true);
     let balls, busy;
     const cup = { x: W / 2, y: Hh / 2 };
     const both = (list, fn) => list.flatMap((v) => [fn(v, false), fn(v, true)]);
@@ -444,13 +482,13 @@ window.ActionGames = function (H) {
         });
         bump(balls[0], balls[1], r * 2, 1, 1, .9);
       }
-      c.fillStyle = G_[0]; c.fillRect(0, 0, W, Hh);
-      c.fillStyle = 'rgba(255,255,255,.08)'; for (let x = 0; x < W; x += 56) c.fillRect(x, 0, 28, Hh);
-      sand.forEach((q) => { box(c, q.x, q.y, q.w, q.h, 24, '#f4d58d'); c.fillStyle = 'rgba(160,110,40,.35)'; for (let k = 0; k < 24; k++) c.fillRect(q.x + 8 + (k * 37) % (q.w - 16), q.y + 8 + (k * 23) % (q.h - 16), 3, 3); });
-      c.lineWidth = m * 2; c.strokeStyle = G_[1]; c.strokeRect(0, 0, W, Hh); c.lineWidth = 3.5; c.strokeStyle = INK; c.strokeRect(m, m, W - 2 * m, Hh - 2 * m);
-      walls.forEach((w) => box(c, w.x, w.y, w.w, w.h, 7, G_[2]));
-      posts.forEach((q) => { shadow(c, q.x, q.y, q.r); disc(c, q.x, q.y, q.r, G_[2]); disc(c, q.x, q.y, q.r * .45, '#fffaf2', 0); });
-      disc(c, cup.x, cup.y, hole, '#1d3a22');
+      c.drawImage(bg, 0, 0, W, Hh);
+      sand.forEach((q) => { box(c, q.x, q.y, q.w, q.h, 24, '#f4d58d'); c.fillStyle = 'rgba(160,110,40,.35)'; for (let k = 0; k < 40; k++) c.fillRect(q.x + 8 + (k * 37) % (q.w - 16), q.y + 8 + (k * 23) % (q.h - 16), 3, 3); });
+      c.lineWidth = m * 2; c.strokeStyle = Gfx.shade(A.accent, -.35); c.strokeRect(0, 0, W, Hh); c.lineWidth = 3.5; c.strokeStyle = INK; c.strokeRect(m, m, W - 2 * m, Hh - 2 * m);
+      walls.forEach((w) => Gfx.block(c, w.x, w.y, w.w, w.h + 4, A.wall, 6));
+      posts.forEach((q) => Gfx.post(c, q.x, q.y, q.r, A));
+      disc(c, cup.x, cup.y, hole + 5, 'rgba(255,255,255,.5)', 0);
+      disc(c, cup.x, cup.y, hole, '#1b1233');
       balls.forEach((b, i) => {
         if (still(b) && !busy) arrow(c, b.x, b.y, b.a, r + 7, 24 + b.power * 60, b.power > .8 ? '#ff4d5e' : b.power > 0 ? '#ffd23f' : '#fff');
         shadow(c, b.x, b.y, r); disc(c, b.x, b.y, r + 2, COL[i]); disc(c, b.x, b.y, r * .6, '#fff', 0);
@@ -460,113 +498,26 @@ window.ActionGames = function (H) {
     });
   }
 
-  // ---------- ضربات الجزاء ----------
-  function penalty(g) {
-    const f = field(g), { c, W, H: Hh } = f, B = buttons(g, holdText), r = Math.min(W, Hh) * .08, goal = W * .76;
-    const faces = [sprite(0), sprite(1)];
-    const top = Hh * .12, line = Hh * .36, spot = Hh * .76;   // العارضة، خط المرمى، نقطة الجزاء
-    const word = { goal: tr(['هدف!', 'BUT !', 'GOAL!']), save: tr(['تصدّى!', 'Arrêt !', 'Saved!']), miss: tr(['خارج!', 'À côté !', 'Wide!']) };
-    let shooter = g.first, s, fx = [];
-    // يسار الحارس (من جهته) هو دائماً الاتجاه +1 في إحداثيات الملعب
-    const dives = [0, 1].map((i) => {
-      const box_ = document.createElement('div'); box_.className = 'dives';
-      [[1, '‹‹'], [-1, '››']].forEach(([dir, mark]) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'fire'; b.textContent = mark; b.dataset.dir = dir; b.setAttribute('aria-label', dir > 0 ? 'left' : 'right');
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (g.paused || g.over || s.done || i === shooter || s.dive !== null) return; s.dive = dir; SFX.tap(); });
-        box_.append(b);
-      });
-      B.nodes[i].parentNode.append(box_); return box_;
-    });
-    function labels() {
-      B.nodes[shooter].textContent = tr(['سدّد', 'TIRE', 'SHOOT']);
-      [0, 1].forEach((i) => { B.nodes[i].hidden = i !== shooter; dives[i].hidden = i === shooter; });
-    }
-    function reset() { s = { aim: 0, dir: 1, keep: 0, kdir: 1, dive: null, shot: null, done: false, res: '', age: 0 }; labels(); }
-    reset();
-    const next = () => { shooter = 1 - shooter; reset(); };
-    [0, 1].forEach((i) => B.onTap(i, () => {
-      if (s.done || i !== shooter || s.shot) return;
-      s.shot = { x: W / 2, y: spot, tx: W / 2 + s.aim * goal * .6, t: 0 }; SFX.hit();
-    }));
-    g.loop((dt) => {
-      if (dt && s.done) s.age += dt;
-      if (dt && !s.done) {
-        if (!s.shot) { s.aim += s.dir * dt * 1.5; if (Math.abs(s.aim) > 1) { s.aim = Math.sign(s.aim); s.dir *= -1; } }
-        if (s.dive === null) { s.keep += s.kdir * dt * .9; if (Math.abs(s.keep) > .6) { s.keep = .6 * Math.sign(s.keep); s.kdir *= -1; } }
-        else s.keep = clamp(s.keep + s.dive * dt * 2.3, -.92, .92);
-        const b = s.shot;
-        if (b) {
-          b.t += dt * 2.1;
-          const k = Math.min(1, b.t), kx = W / 2 + s.keep * goal / 2, end = line - 26;
-          b.x = W / 2 + (b.tx - W / 2) * k; b.y = spot + (end - spot) * k;
-          if (b.y < line + r * .6 && Math.abs(b.x - kx) < r * 1.45) { s.done = true; s.res = 'save'; SFX.bad(); g.later(next, 1500); }
-          else if (k >= 1) {
-            s.done = true;
-            if (Math.abs(b.x - W / 2) < goal / 2 - 4) { s.res = 'goal'; burst(fx, b.x, b.y, ['#ffd23f', '#fff', COL[shooter]], 40, 220); g.point(shooter, next); }
-            else { s.res = 'miss'; SFX.bad(); g.later(next, 1500); }
-          }
-        }
-      }
-      c.save();
-      // الملعب يدور ليكون المرمى دائماً أمام المسدد
-      if (shooter === 1) { c.translate(W, Hh); c.rotate(Math.PI); }
-      c.fillStyle = '#4a3a8c'; c.fillRect(0, 0, W, top + 30);
-      for (let row = 0; row < 4; row++) for (let x = (row % 2) * 9 + 6; x < W; x += 18) disc(c, x, 12 + row * 17 + (s.res === 'goal' ? Math.sin(s.age * 14 + x) * 4 : 0), 6.5, ['#ffd23f', '#ff5263', '#4f8ff7', '#3ddc75', '#fffaf2'][(x + row * 7) % 5], 1.5);
-      c.fillStyle = '#4cc05f'; c.fillRect(0, top + 30, W, Hh);
-      c.fillStyle = 'rgba(255,255,255,.09)'; for (let y = top + 30; y < Hh; y += 70) c.fillRect(0, y, W, 35);
-      c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, line); c.lineTo(W, line); c.stroke(); c.strokeRect(W * .08, line, W * .84, Hh * .24);
-      disc(c, W / 2, spot, 7, '#fff', 0);
-      const gx = (W - goal) / 2;
-      c.fillStyle = 'rgba(30,15,50,.35)'; c.fillRect(gx, top, goal, line - top);
-      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath();
-      for (let x = gx + 16; x < gx + goal; x += 16) { c.moveTo(x, top); c.lineTo(x, line); }
-      for (let y = top + 16; y < line; y += 16) { c.moveTo(gx, y); c.lineTo(gx + goal, y); }
-      c.stroke();
-      c.lineCap = 'butt'; [[INK, 14], ['#fff', 8]].forEach(([col_, w]) => { c.strokeStyle = col_; c.lineWidth = w; c.beginPath(); c.moveTo(gx, line); c.lineTo(gx, top); c.lineTo(gx + goal, top); c.lineTo(gx + goal, line); c.stroke(); });
-      // الحارس: جسم وقفازان، ويميل عند الارتماء
-      const kc = 1 - shooter, kx = W / 2 + s.keep * goal / 2;
-      c.save(); c.translate(kx, line - r * .5); c.rotate((s.dive || 0) * Math.min(1, Math.abs(s.keep)) * .9);
-      [-1, 1].forEach((d) => { c.strokeStyle = INK; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(d * r * .5, -r * .1); c.lineTo(d * r * 1.35, -r * .75); c.stroke(); c.strokeStyle = COL[kc]; c.lineWidth = 7; c.stroke(); disc(c, d * r * 1.45, -r * .85, r * .34, '#fffaf2'); });
-      box(c, -r * .62, -r * .2, r * 1.24, r * 1.15, 10, COL[kc]);
-      disc(c, 0, -r * .75, r * .72, '#fffaf2');
-      c.beginPath(); c.arc(0, -r * .75, r * .66, 0, TAU); c.clip();
-      if (faces[kc].complete && faces[kc].naturalWidth) c.drawImage(faces[kc], -r * .68, -r * 1.43, r * 1.36, r * 1.36);
-      c.restore();
-      const me = { x: W / 2 - r * 1.7, y: spot + r * 1.1 };
-      shadow(c, me.x, me.y, r); disc(c, me.x, me.y, r, COL[shooter], 4);
-      c.save(); c.beginPath(); c.arc(me.x, me.y, r - 3, 0, TAU); c.clip(); if (faces[shooter].complete && faces[shooter].naturalWidth) c.drawImage(faces[shooter], me.x - r * .82, me.y - r * .86, r * 1.64, r * 1.64); c.restore();
-      if (!s.shot) arrow(c, W / 2, spot, Math.atan2(line - 26 - spot, s.aim * goal * .6), 24, Hh * .16, '#ffd23f');
-      const b = s.shot || { x: W / 2, y: spot, t: 0 }, br = r * (.6 - Math.min(1, b.t || 0) * .18);
-      shadow(c, b.x, b.y, br); disc(c, b.x, b.y, br, '#fff');
-      const spin = (b.t || 0) * 9;
-      for (let k = 0; k < 5; k++) disc(c, b.x + Math.cos(spin + k * 1.257) * br * .62, b.y + Math.sin(spin + k * 1.257) * br * .62, br * .17, INK, 0);
-      disc(c, b.x, b.y, br * .26, INK, 0);
-      fx = bits(c, fx, dt);
-      if (s.res) {
-        const k = Math.min(1, s.age * 5);
-        c.translate(W / 2, Hh * .54); c.scale(k, k); c.font = '900 56px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
-        c.lineJoin = 'round'; c.lineWidth = 12; c.strokeStyle = INK; c.strokeText(word[s.res], 0, 0); c.fillStyle = s.res === 'goal' ? '#ffd23f' : '#fff'; c.fillText(word[s.res], 0, 0);
-      }
-      c.restore();
-    });
-  }
-
   const G = (id, goal, start, name, help) => ({ id, goal, start, name, help, layout: 'split' });
   const list = [
     G('sumo', 3, sumo, ['سومو', 'Sumo', 'Sumo'], ['اضغط لتندفع في اتجاه السهم وادفع خصمك خارج الحلبة.', 'Maintiens pour foncer dans le sens de la flèche et pousse l’autre dehors.', 'Hold to charge where your arrow points and push the other out.']),
     G('soccer', 3, soccer, ['كرة القدم', 'Football', 'Soccer'], ['اضغط لتجري في اتجاه السهم وسجّل في مرمى خصمك.', 'Maintiens pour courir et marque dans le but adverse.', 'Hold to run and score in the other goal.']),
     G('tanks', 3, tanks, ['الدبابات', 'Chars', 'Tanks'], ['لمسة تطلق النار، والضغط المستمر يقدّم دبابتك.', 'Touche pour tirer, maintiens pour avancer.', 'Tap to fire, hold to drive.']),
     G('race', 3, race, ['سباق السيارات', 'Course', 'Car race'], ['اضغط للتسريع واترك قبل المنعطف. ثلاث لفات للفوز.', 'Accélère, lâche avant le virage. 3 tours.', 'Hold to speed up, let go before bends. 3 laps.']),
-    G('golf', 3, golf, ['الغولف', 'Mini-golf', 'Mini golf'], ['اضغط لتشحن الضربة حين يشير السهم للحفرة ثم اترك.', 'Maintiens pour charger quand la flèche vise le trou, puis lâche.', 'Hold to charge when the arrow points at the hole, then let go.']),
-    G('penalty', 3, penalty, ['ضربات الجزاء', 'Penalty', 'Penalty'], ['المسدد يلمس ليسدد، والحارس يختار جهة الارتماء.', 'Le tireur touche pour tirer, le gardien choisit son côté.', 'Shooter taps to shoot, keeper picks a side to dive.'])
+    G('golf', 3, golf, ['الغولف', 'Mini-golf', 'Mini golf'], ['اضغط لتشحن الضربة حين يشير السهم للحفرة ثم اترك.', 'Maintiens pour charger quand la flèche vise le trou, puis lâche.', 'Hold to charge when the arrow points at the hole, then let go.'])
   ];
-  list[list.length - 1].turns = true;
   const by = (id) => list.find((d) => d.id === id);
-  by('soccer').maps = PITCHES.map((p) => p.name);
-  by('tanks').maps = ARENAS.map((p) => p.name);
+  by('sumo').maps = SUMO.map((p) => TH[p.th].name);
+  by('soccer').maps = PITCHES.map((p) => TH[p.th].name);
+  by('tanks').maps = ARENAS.map((p) => TH[p.th].name);
+  by('race').themes = TRACKS.map((p) => p.th);
+  by('sumo').themes = SUMO.map((p) => p.th);
+  by('soccer').themes = PITCHES.map((p) => p.th);
+  by('tanks').themes = ARENAS.map((p) => p.th);
+  by('golf').themes = HOLES;
   by('race').maps = TRACKS.map((p) => p.name);
-  by('race').cars = CARS;
-  by('golf').maps = COURSES.map((p) => p.name);
+  by('race').cars = Gfx.cars.map((k) => k.name);
+  by('golf').maps = HOLES.map((t) => TH[t].name);
   list.buttons = buttons;
   return list;
 };

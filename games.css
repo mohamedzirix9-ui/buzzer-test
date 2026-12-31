@@ -245,3 +245,26 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .pstrip .dives .fire,.pstrip.s2 .dives .fire{flex:1;width:auto;transform:none;box-shadow:0 7px 0 var(--ink);font-size:2.2rem;line-height:1}
 .pstrip.s2 .dives{transform:rotate(180deg)}
 .veil .btn.opt{color:var(--ink)!important;text-shadow:none}
+
+/* v27: خرائط وسيارات وتعديل الشخصية */
+.picker{position:absolute;inset:6px;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:6px;padding:8px;border-radius:22px;border:3px solid var(--ink);background:var(--paper);box-shadow:0 6px 0 var(--ink)}
+.picker.dense{grid-template-columns:repeat(5,1fr);gap:4px;padding:6px}
+.picker button{min-height:0;min-width:0;display:flex;flex-direction:column;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;color:var(--ink);padding:0}
+.picker button.on{background:var(--sun)}
+.picker i{flex:1;min-height:0;background:center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:1.5rem}
+.picker.dense i{background-size:contain}
+.picker span{font-size:.62rem;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 2px}
+#arena.scened>.zone:not(.veil .zone),#arena.scened>.mid{background:var(--scene) center/cover!important}
+#arena.scened .big{color:#fff;text-shadow:0 3px 0 var(--ink),0 0 8px var(--ink)}
+#avGrid.editing{display:flex;flex-direction:column;overflow:hidden;padding-bottom:8px}
+#avGrid .me{flex:0 0 26%;min-height:0;display:flex;justify-content:center}
+#avGrid .me svg{height:100%;width:auto}
+#avGrid .chips{display:flex;gap:6px;overflow-x:auto;flex-shrink:0;padding-bottom:4px}
+#avGrid .chips button{aspect-ratio:auto;flex:0 0 auto;padding:6px 12px;border-radius:999px;font-weight:900;color:var(--ink)}
+#avGrid .opts2{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start}
+#avGrid .opts2 button svg,#avGrid .me svg{display:block}
+#avGrid .opts2 button svg{width:100%;height:100%}
+.ribbon h1{white-space:nowrap}
+@media (min-width:900px){#menu{max-width:1100px}#list{grid-template-columns:repeat(4,1fr)}#versus{max-width:620px;margin-inline:auto}#cup{max-width:620px;margin:0 auto 18px;display:flex}#play{background:#0f0922}#arena{max-width:560px;margin:0 auto;left:0;right:0}}
+#avGrid .opts2{grid-auto-rows:84px}
+#avGrid .opts2 button{aspect-ratio:auto;height:84px;padding:3px}

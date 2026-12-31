@@ -13,7 +13,7 @@
     win: ['فزت!', 'Gagné !', 'You win!'], lose: ['خسرت', 'Perdu', 'You lose'], draw: ['تعادل', 'Égalité', 'Draw'], champ: ['بطل الكأس!', 'Champion !', 'Champion!'],
     first: ['أول من يصل إلى', 'Le premier à', 'First to'],
     pick: ['اختر لعبة', 'Choisis un jeu', 'Pick a game'], choose: ['اختر شخصيتك', 'Choisis ton personnage', 'Pick your character'],
-    pl1: ['اللاعب 1', 'Joueur 1', 'Player 1'], pl2: ['اللاعب 2', 'Joueur 2', 'Player 2'], animals: ['حيوانات', 'Animaux', 'Animals'], men: ['رجال', 'Hommes', 'Men'], women: ['نساء', 'Femmes', 'Women'], pull: ['اسحب!', 'Tire !', 'Pull!'], draw2: ['من يبدأ؟', 'Qui commence ?', 'Who starts?'], youStart: ['أنت تبدأ!', 'Tu commences !', 'You start!'], theyStart: ['خصمك يبدأ', 'L’autre commence', 'They start'],
+    pl1: ['اللاعب 1', 'Joueur 1', 'Player 1'], pl2: ['اللاعب 2', 'Joueur 2', 'Player 2'], animals: ['حيوانات', 'Animaux', 'Animals'], men: ['رجال', 'Hommes', 'Men'], edit: ['تعديل', 'Modifier', 'Edit'], women: ['نساء', 'Femmes', 'Women'], pull: ['اسحب!', 'Tire !', 'Pull!'], draw2: ['من يبدأ؟', 'Qui commence ?', 'Who starts?'], youStart: ['أنت تبدأ!', 'Tu commences !', 'You start!'], theyStart: ['خصمك يبدأ', 'L’autre commence', 'They start'],
     turn: ['دورك', 'À toi', 'Your turn'], other: ['دور خصمك', 'À l’adversaire', 'Opponent’s turn'],
     wait: ['انتظر…', 'Attends…', 'Wait…'], tap: ['اضغط!', 'Tape !', 'Tap!'], early: ['ضغطت مبكراً', 'Trop tôt', 'Too early'], match: ['متطابقان!', 'Pareil !', 'Match!']
   };
@@ -64,6 +64,7 @@
   function open(game) {
     stop();
     arena.dataset.game = game.id;
+    arena.classList.remove('scened');
     $('menu').hidden = true; $('play').hidden = false;
     const g = G = { def: game, score: [0, 0], timers: new Set(), raf: 0, paused: false, over: false, dead: false, queue: [] };
     // كل المؤقتات تتوقف مع الإيقاف المؤقت وتُمسح مع الخروج
@@ -123,7 +124,7 @@
   }
   function flash(who) {
     const p = el('div', 'pop'), a = el('div'), b = el('div');
-    (who === 1 ? a : b).append(face(who, 'happy'));
+    (who === 1 ? a : b).append(face(who, 'idle'));
     p.append(a, b); arena.append(p);
     setTimeout(() => p.remove(), 800);
   }
@@ -138,15 +139,54 @@
   const load = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : +v; } catch (e) { return def; } };
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   // زر اختيار يدور بين الخيارات: الملعب مشترك، والسيارة لكل لاعب
-  function chooser(cls, label, names, value, onPick) {
-    const b = button('', 'opt ' + cls, () => { let v = value() + 1; if (v >= names.length) v = cls === 'map' ? -1 : 0; onPick(v); SFX.tap(); });
-    b.paint = () => { const v = value(); b.textContent = tr(label) + ': ' + (v < 0 ? tr(['عشوائي', 'au hasard', 'random']) : tr(names[v])); };
+  const thumbs = new Map();
+  function mapThumb(th) {
+    if (!thumbs.has('m' + th)) thumbs.set('m' + th, Gfx.ground(th, 130, 100).toDataURL());
+    return thumbs.get('m' + th);
+  }
+  function carThumb(id, who) {
+    const key = 'c' + id + '_' + who;
+    if (!thumbs.has(key)) { const cv = document.createElement('canvas'); cv.width = 180; cv.height = 110; const c = cv.getContext('2d'); c.translate(90, 55); c.scale(2, 2); Gfx.car(c, id, 56, 30, col(who)); thumbs.set(key, cv.toDataURL()); }
+    return thumbs.get(key);
+  }
+  // لوحة اختيار تملأ منطقة اللاعب دون تمرير
+  function picker(zone, items, value, onPick) {
+    const p = el('div', 'picker' + (items.length > 20 ? ' dense' : ''));
+    items.forEach((it) => {
+      const b = el('button', it.v === value ? 'on' : ''); b.type = 'button';
+      const pic = el('i'); if (it.img) pic.style.backgroundImage = 'url(' + it.img + ')'; else pic.textContent = '?';
+      b.append(pic, el('span', '', it.label));
+      b.addEventListener('click', () => { p.remove(); onPick(it.v); SFX.tap(); });
+      p.append(b);
+    });
+    zone.append(p);
+  }
+  function chooser(cls, label, value, items, onPick) {
+    const b = button('', 'opt ' + cls, () => picker(b.parentNode, items(), value(), onPick));
+    b.paint = () => { const it = items().find((x) => x.v === value()); b.textContent = tr(label) + ': ' + (it ? it.label : ''); };
     b.paint(); return b;
   }
+  const mapChoice = (d) => { const m = load('games_map2_' + d.id, -1); return m >= 0 && m < d.maps.length ? m : -1; };
   function choices(g, z, me) {
-    const d = g.def;
-    if (d.maps) z.append(chooser('map', ['الملعب', 'Terrain', 'Map'], d.maps, () => Math.min(load('games_map_' + d.id, -1), d.maps.length - 1), (v) => { save('games_map_' + d.id, v); arena.querySelectorAll('.opt.map').forEach((n) => n.paint()); }));
-    if (d.cars) z.append(chooser('car', ['سيارتك', 'Voiture', 'Your car'], d.cars, () => Math.max(0, load('games_car' + me, me)) % d.cars.length, (v) => { save('games_car' + me, v); arena.querySelectorAll('.opt.car').forEach((n) => n.paint()); }));
+    const d = g.def, repaint = (sel) => arena.querySelectorAll(sel).forEach((n) => n.paint());
+    if (d.maps) z.append(chooser('map', ['الخريطة', 'Carte', 'Map'], () => mapChoice(d),
+      () => [{ v: -1, label: tr(['عشوائي', 'Au hasard', 'Random']) }].concat(d.maps.map((n, k) => ({ v: k, label: tr(n), img: mapThumb(d.themes[k]) }))),
+      (v) => { save('games_map2_' + d.id, v); repaint('.opt.map'); }));
+    const car = () => Math.max(0, load('games_car' + me, me)) % d.cars.length;
+    if (d.cars) z.append(chooser('car', ['سيارتك', 'Voiture', 'Your car'], car, () => d.cars.map((n, k) => ({ v: k, label: tr(n), img: carThumb(k, me) })), (v) => { save('games_car' + me, v); repaint('.opt.car'); }));
+  }
+  // خريطة عشوائية لا تتكرر مرتين متتاليتين
+  const lastMap = {};
+  function pickMap(d) {
+    const m = mapChoice(d);
+    if (m >= 0) return m;
+    let k; do k = rnd(d.maps.length); while (k === lastMap[d.id]);
+    return (lastMap[d.id] = k);
+  }
+  // ألعاب اللوحة والأزرار: العالم المختار خلفيةً للساحة
+  function scene(th) {
+    arena.style.setProperty('--scene', 'url(' + Gfx.ground(th, arena.clientWidth, Math.round(arena.clientHeight / 2)).toDataURL() + ')');
+    arena.classList.add('scened');
   }
   function intro(g) {
     arena.textContent = '';
@@ -163,10 +203,11 @@
   function opening(g, go) {
     g.first = rnd(2);
     const d = g.def;
-    if (d.maps) { const m = load('games_map_' + d.id, -1); g.map = m >= 0 && m < d.maps.length ? m : rnd(d.maps.length); }
+    if (d.maps) g.map = pickMap(d);
+    if (d.scene) scene(d.themes[g.map]);
     if (d.cars) g.cars = [0, 1].map((i) => Math.max(0, load('games_car' + i, i)) % d.cars.length);
     const roll = !!g.def.turns;
-    const v = veil((z, me) => z.append(face(me, 'happy', 'big2 mine'), el('h2', 'count', roll ? t('draw2') : '3'), face(1 - me, 'idle', 'big2 theirs')));
+    const v = veil((z, me) => z.append(face(me, 'idle', 'big2 mine'), el('h2', 'count', roll ? t('draw2') : '3'), face(1 - me, 'idle', 'big2 theirs')));
     v.classList.add('open', roll ? 'roll' : 'cd');
     const titles = v.querySelectorAll('.count');
     const say = (fn) => titles.forEach((n, k) => { n.textContent = fn(k === 0 ? 1 : 0); n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick'); });
@@ -190,7 +231,7 @@
   // ستارة الدخول إلى الطور
   function welcome() {
     const w = el('div', 'welcome'); w.setAttribute('aria-hidden', 'true'); w.dir = L === 0 ? 'rtl' : 'ltr';
-    w.append(el('i', 'half a'), el('i', 'half b'), face(0, 'happy', 'w1'), el('h2', '', t('title')), face(1, 'happy', 'w2'));
+    w.append(el('i', 'half a'), el('i', 'half b'), face(0, 'idle', 'w1'), el('h2', '', t('title')), face(1, 'idle', 'w2'));
     document.body.append(w); $('menu').classList.add('enter');
     const end = () => w.remove();
     w.addEventListener('pointerdown', end); setTimeout(end, 1900);
@@ -214,7 +255,7 @@
     veil((z, me) => {
       const mine = who === me;
       if (champ && mine) z.append(art(Art.trophy(), 'cupico'));
-      z.append(face(me, who < 0 ? 'idle' : mine ? 'happy' : 'sad', 'big2'),
+      z.append(face(me, 'idle', 'big2'),
         el('h2', '', who < 0 ? t('draw') : mine ? (champ ? t('champ') : t('win')) : t('lose')),
         el('p', '', cup ? t('cup') + ': ' + cup.wins[me] + ' – ' + cup.wins[1 - me] : g.score[me] + ' – ' + g.score[1 - me]));
       if (cup && !champ) z.append(button(t('next'), 'go', nextCup));
@@ -404,7 +445,7 @@
         if (edges[key] || g.paused || g.over) return;
         edges[key] = true; b.classList.add(who ? 'b' : 'a'); SFX.hit();
         let got = 0;
-        sq.forEach((s) => { if (!s.done && s.k.every((k) => edges[k])) { s.done = true; s.e.className = who ? 'b' : 'a'; s.e.innerHTML = headSvg(looks[who], 'happy'); got++; } });
+        sq.forEach((s) => { if (!s.done && s.k.every((k) => edges[k])) { s.done = true; s.e.className = who ? 'b' : 'a'; s.e.innerHTML = headSvg(looks[who], 'idle'); got++; } });
         if (got) {
           score[who] += got; taken += got; g.setScore(score[0], score[1]); SFX.good();
           if (taken === N * N || score[who] > N * N / 2) g.finish(score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1);
@@ -455,19 +496,19 @@
 
   // ---------- بينغ بونغ ----------
   // bumps: [x, y, نصف قطر] نسباً. move: حاجزان متحركان في الوسط
+  const CT = (th, o) => Object.assign({ th, bumps: [] }, o);
   const COURTS = [
-    { name: ['الكلاسيكي', 'Classique', 'Classic'], bg: '#2d2a5e', line: 'rgba(255,255,255,.3)', ball: '#ffd23f', bumps: [] },
-    { name: ['التنس', 'Tennis', 'Tennis'], bg: '#3f9a4d', line: '#fff', ball: '#e8ff4a', bumps: [], net: true },
-    { name: ['النيون', 'Néon', 'Neon'], bg: '#120b2e', line: '#2fe0ff', ball: '#ff4fd8', bumps: [[.25, .5, .055], [.75, .5, .055]] },
-    { name: ['الشاطئ', 'Plage', 'Beach'], bg: '#f4d58d', line: '#fff', ball: '#ff5263', bumps: [[.5, .5, .09]] },
-    { name: ['الفضاء', 'Espace', 'Space'], bg: '#1c1440', line: 'rgba(201,167,255,.6)', ball: '#c9a7ff', bumps: [[.2, .38, .045], [.8, .38, .045], [.2, .62, .045], [.8, .62, .045]], stars: true },
-    { name: ['الحواجز المتحركة', 'Blocs mobiles', 'Moving blocks'], bg: '#5a2d6e', line: 'rgba(255,255,255,.35)', ball: '#5fe0c8', bumps: [], move: true },
-    { name: ['الثلج', 'Glace', 'Ice'], bg: '#bfe6fa', line: '#4f8ff7', ball: '#ff8a2a', bumps: [], fast: 1.3 }
+    CT(9, {}), CT(0, { net: true }), CT(6, { bumps: [[.25, .5, .055], [.75, .5, .055]] }), CT(3, { bumps: [[.5, .5, .09]] }),
+    CT(12, { bumps: [[.2, .38, .045], [.8, .38, .045], [.2, .62, .045], [.8, .62, .045]] }), CT(8, { move: true }), CT(2, { fast: 1.3 }),
+    CT(1, { bumps: [[.35, .42, .05], [.65, .58, .05]] }), CT(4, { move: true, bumps: [[.5, .5, .05]] }), CT(5, { bumps: [[.15, .5, .07], [.85, .5, .07]] }),
+    CT(7, { fast: 1.2, bumps: [[.5, .5, .06]] }), CT(10, { net: true, fast: 1.15 }), CT(11, { bumps: [[.3, .5, .045], [.5, .5, .045], [.7, .5, .045]] }),
+    CT(13, { bumps: [[.5, .36, .055], [.5, .64, .055]] }), CT(14, { move: true, fast: 1.1 })
   ];
   function pong(g) {
-    const A = COURTS[g.map || 0];
+    const A = COURTS[g.map || 0], TA = Gfx.themes[A.th];
     const f = field(g), { c, W, H, target } = f, pw = W * .28, R = 11, faces = [sprite(0), sprite(1)];
     const pad = [{ x: W / 2, y: H - 40 }, { x: W / 2, y: 40 }];
+    const bg = Gfx.ground(A.th, W, H), ballColor = TA.accent === '#fffaf2' ? '#ffd23f' : TA.accent;
     const bumps = A.bumps.map(([x, y, r]) => [W * x, H * y, W * r]);
     let ball = null, busy = false, t = 0;
     const blocks = () => (A.move ? [{ x: W / 2 + Math.sin(t) * W * .3, y: H * .4 }, { x: W / 2 - Math.sin(t) * W * .3, y: H * .6 }] : []);
@@ -511,30 +552,30 @@
           }
         }
       }
-      c.fillStyle = A.bg; c.fillRect(0, 0, W, H);
-      c.fillStyle = 'rgba(255,77,94,.16)'; c.fillRect(0, 0, W, H / 2);
-      c.fillStyle = 'rgba(47,155,255,.16)'; c.fillRect(0, H / 2, W, H / 2);
-      if (A.stars) for (let k = 0; k < 60; k++) circle(c, (k * 137 + 9) % W, (k * 211 + 13) % H, 1 + (k % 3) * .6, '#fff');
-      c.strokeStyle = A.line; c.lineWidth = 4; c.strokeRect(6, 6, W - 12, H - 12);
+      c.drawImage(bg, 0, 0, W, H);
+      c.fillStyle = 'rgba(20,10,50,.22)'; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,77,94,.14)'; c.fillRect(0, 0, W, H / 2);
+      c.fillStyle = 'rgba(47,155,255,.14)'; c.fillRect(0, H / 2, W, H / 2);
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; c.strokeRect(6, 6, W - 12, H - 12);
       if (A.net) { c.fillStyle = 'rgba(255,255,255,.85)'; for (let x = 0; x < W; x += 14) c.fillRect(x, H / 2 - 7, 3, 14); }
       c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke();
-      bumps.forEach(([x, y, r]) => { disc(c, x, y, r, A.ball); disc(c, x, y, r * .55, '#fffaf2'); });
-      blocks().forEach((b) => { c.fillStyle = '#ffd23f'; c.strokeStyle = ink; c.lineWidth = 3.5; c.beginPath(); c.roundRect(b.x - 42, b.y - 9, 84, 18, 6); c.fill(); c.stroke(); });
+      bumps.forEach(([x, y, r]) => Gfx.post(c, x, y, r, TA));
+      blocks().forEach((b) => Gfx.block(c, b.x - 42, b.y - 9, 84, 20, TA.wall, 6));
       pad.forEach((p, i) => { c.fillStyle = col(i); c.strokeStyle = ink; c.lineWidth = 3.5; c.beginPath(); c.roundRect(p.x - pw / 2, p.y - 9, pw, 18, 9); c.fill(); c.stroke(); });
       pad.forEach((p, i) => { if (faces[i].complete) c.drawImage(faces[i], p.x - 19, p.y - (i ? 36 : 2), 38, 38); });
-      if (ball) disc(c, ball.x, ball.y, R, A.ball);
+      if (ball) { disc(c, ball.x, ball.y, R, ballColor); circle(c, ball.x - 3, ball.y - 4, R * .28, '#fff'); }
     });
     serve(rnd(2));
   }
 
   // ---------- هوكي الطاولة ----------
+  const HT = (th, puck, mallet, goal, drag, bumps) => ({ th, puck, mallet, goal, drag, bumps });
   const TABLES = [
-    { name: ['الكلاسيكية', 'Classique', 'Classic'], out: '#3a2d6e', rim: '#c98f55', ice: '#eafaff', mid: '#ff8fa3', ring: '#7fd0ee', puck: 'disc', mallet: 'ring', goal: .46, drag: .995 },
-    { name: ['النيون', 'Néon', 'Neon'], out: '#05030f', rim: '#ff4fd8', ice: '#1a1140', mid: '#2fe0ff', ring: '#ff4fd8', puck: 'hex', mallet: 'glow', goal: .42, drag: .997 },
-    { name: ['الملعب', 'Stade', 'Stadium'], out: '#1f4a2c', rim: '#fffaf2', ice: '#4cc05f', mid: '#fff', ring: '#fff', puck: 'ball', mallet: 'ring', goal: .5, drag: .99, bumps: [[.5, .5, .07]] },
-    { name: ['الجليد', 'Banquise', 'Ice floe'], out: '#2f6f9f', rim: '#d7f1ff', ice: '#ffffff', mid: '#4f8ff7', ring: '#4f8ff7', puck: 'disc', mallet: 'star', goal: .4, drag: .999, bumps: [[.27, .5, .05], [.73, .5, .05]] },
-    { name: ['الفضاء', 'Galaxie', 'Galaxy'], out: '#120a2a', rim: '#8d6bff', ice: '#2a1f55', mid: '#c9a7ff', ring: '#c9a7ff', puck: 'star', mallet: 'gear', goal: .52, drag: .997, stars: true },
-    { name: ['الخشب', 'Bois', 'Wood'], out: '#5a3722', rim: '#8a5a3b', ice: '#e9b97c', mid: '#fffaf2', ring: '#fffaf2', puck: 'cookie', mallet: 'gear', goal: .44, drag: .993, bumps: [[.5, .36, .045], [.5, .64, .045]] }
+    HT(12, 'disc', 'ring', .46, .995), HT(6, 'hex', 'glow', .42, .997), HT(10, 'ball', 'ring', .5, .99, [[.5, .5, .07]]),
+    HT(2, 'disc', 'star', .4, .999, [[.27, .5, .05], [.73, .5, .05]]), HT(9, 'star', 'gear', .52, .997), HT(13, 'cookie', 'gear', .44, .993, [[.5, .36, .045], [.5, .64, .045]]),
+    HT(8, 'cookie', 'ring', .55, .996, [[.5, .5, .05]]), HT(0, 'ball', 'star', .48, .992), HT(7, 'hex', 'glow', .38, .998, [[.2, .35, .045], [.8, .65, .045]]),
+    HT(3, 'disc', 'ring', .6, .99), HT(4, 'hex', 'gear', .45, .995, [[.3, .5, .05], [.5, .5, .05], [.7, .5, .05]]), HT(5, 'ball', 'star', .5, .991, [[.3, .32, .05], [.7, .68, .05]]),
+    HT(11, 'star', 'glow', .42, .996), HT(1, 'disc', 'gear', .56, .994, [[.14, .5, .08], [.86, .5, .08]]), HT(14, 'hex', 'star', .36, .998)
   ];
   const poly = (c, x, y, r, n, a, inner) => { c.beginPath(); const m = inner ? n * 2 : n; for (let k = 0; k < m; k++) { const t = a + k * Math.PI * 2 / m, q = inner && k % 2 ? r * inner : r; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(t) * q, y + Math.sin(t) * q); } c.closePath(); };
   function shape(c, kind, x, y, r, a) {
@@ -546,11 +587,13 @@
     else { disc(c, x, y, r, '#ff9a3d'); disc(c, x, y, r * .55, '#ffd23f'); }
   }
   function hockey(g) {
-    const A = TABLES[g.map || 0];
+    const M_ = TABLES[g.map || 0], TA = Gfx.themes[M_.th], accent = TA.accent === '#fffaf2' ? '#ff8a2a' : TA.accent;
+    const A = Object.assign({ rim: Gfx.shade(accent, -.2), ice: Gfx.shade(TA.g, .66), mid: accent, ring: Gfx.shade(accent, -.15) }, M_);
     const f = field(g), { c, W, H, target } = f, PR = Math.min(W, H) * .1, R = PR * .5, goal = W * A.goal, faces = [sprite(0), sprite(1)];
     const mx = 46, my = 24;   // حافة الطاولة
     const CR = R * 3.4;       // ركن مستدير واسع حتى ينزلق القرص ولا يعلق
     const bumps = (A.bumps || []).map(([x, y, r]) => [W * x, H * y, W * r]);
+    const bg = Gfx.ground(M_.th, W, H);
     const home = [{ x: W / 2, y: H * .82 }, { x: W / 2, y: H * .18 }];
     const m = home.map((p) => ({ x: p.x, y: p.y, vx: 0, vy: 0 }));
     let puck, busy, tail = [], sparks = [], flashT = 0, scorer = 0, stuck = 0, spin = 0, mark = null;
@@ -618,12 +661,12 @@
         }
         sparks = sparks.filter((p) => { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t > 0; });
       }
-      c.fillStyle = A.out; c.fillRect(0, 0, W, H);
+      c.drawImage(bg, 0, 0, W, H);
       rr(mx - 14, my - 14, W - 2 * mx + 28, H - 2 * my + 28, CR + 12, A.rim, ink, 5);
       rr(mx, my, W - 2 * mx, H - 2 * my, CR, A.ice, ink, 4);
       c.fillStyle = 'rgba(255,77,94,.13)'; c.fillRect(mx + 3, my + CR * .5, W - 2 * mx - 6, H / 2 - my - CR * .5);
       c.fillStyle = 'rgba(47,155,255,.13)'; c.fillRect(mx + 3, H / 2, W - 2 * mx - 6, H / 2 - my - CR * .5);
-      if (A.stars) for (let k = 0; k < 50; k++) circle(c, mx + 8 + (k * 137) % (W - 2 * mx - 16), my + 8 + (k * 211) % (H - 2 * my - 16), 1 + (k % 3) * .6, '#fff');
+      for (let x = mx + 26; x < W - mx - 10; x += 26) for (let y = my + 26; y < H - my - 10; y += 26) circle(c, x, y, 1.6, 'rgba(27,18,51,.13)');
       c.strokeStyle = A.mid; c.lineWidth = 5; c.beginPath(); c.moveTo(mx + 2, H / 2); c.lineTo(W - mx - 2, H / 2); c.stroke();
       c.strokeStyle = A.ring; c.beginPath(); c.arc(W / 2, H / 2, goal * .32, 0, 7); c.stroke();
       [0, 1].forEach((i) => {
@@ -652,7 +695,7 @@
   }
 
   // ---------- القائمة ----------
-  const H = { rnd, SFX, sprite, field: (g) => field(g, true), court, tr, el, art, face, press, shuffle, turns, fit, headSvg, icon: Art.icon, holdText: tr(['اضغط', 'APPUIE', 'PRESS']) };
+  const H = { rnd, SFX, sprite, field: (g) => field(g, true), court, tr, el, art, face, press, shuffle, turns, fit, headSvg, icon: Art.icon, runners: () => [0, 1].map((i) => Gfx.runner(looks[i])), holdText: tr(['اضغط', 'APPUIE', 'PRESS']) };
   const ACTION = window.ActionGames(H);
   H.buttons = ACTION.buttons;
   const X = window.ExtraGames(H);
@@ -672,8 +715,10 @@
     { id: 'boxes', turns: true, goal: 9, layout: 'strip', start: boxes, name: ['المربعات', 'Les carrés', 'Dots and boxes'], help: ['ارسم خطاً في كل دور. من يغلق مربعاً يأخذه ويلعب ثانية.', 'Trace un trait. Fermer un carré fait rejouer.', 'Draw a line. Closing a box wins it and another turn.'] }
   ];
 
-  GAMES.find((d) => d.id === 'hockey').maps = TABLES.map((p) => p.name);
-  GAMES.find((d) => d.id === 'pong').maps = COURTS.map((p) => p.name);
+  const useThemes = (d, list) => { d.themes = list; d.maps = list.map((t) => Gfx.names[t]); };
+  useThemes(GAMES.find((d) => d.id === 'hockey'), TABLES.map((p) => p.th));
+  useThemes(GAMES.find((d) => d.id === 'pong'), COURTS.map((p) => p.th));
+  GAMES.forEach((d) => { if (!d.maps) { useThemes(d, Gfx.names.map((n, k) => k)); d.scene = true; } });
 
   C.setLang(C.lang);
   Theme.apply(Theme.saved());
@@ -693,27 +738,46 @@
     const box = $('versus'); box.textContent = '';
     [0, 1].forEach((i) => {
       const b = el('button', 'prof ' + (i ? 'b' : 'a')); b.type = 'button'; b.dataset.p = i;
-      b.append(art(headSvg(looks[i], 'happy'), 'face'), el('b', '', t(i ? 'pl2' : 'pl1')), art(Art.icon.edit, 'pen', 'span'));
+      b.append(art(headSvg(looks[i], 'idle'), 'face'), el('b', '', t(i ? 'pl2' : 'pl1')), art(Art.icon.edit, 'pen', 'span'));
       b.addEventListener('click', () => { editing = i; kind = looks[i].k || ''; grid(); sheet.hidden = false; SFX.tap(); });
       box.append(b);
       if (!i) box.append(el('span', 'vs', 'VS'));
     });
   }
+  const wear = (av) => { looks[editing] = av; versus(); save('games_av', JSON.stringify(looks)); };
+  // تعديل الشخصية قطعة قطعة
+  const PART = { a: ['الحيوان', 'Animal', 'Animal'], hr: ['الشعر', 'Coiffure', 'Hair'], hc: ['لون الشعر', 'Couleur', 'Hair color'], hj: ['لون الحجاب', 'Voile', 'Veil color'], sk: ['البشرة', 'Peau', 'Skin'], ey: ['العينان', 'Yeux', 'Eyes'], bd: ['اللحية', 'Barbe', 'Beard'], er: ['الأقراط', 'Boucles', 'Earrings'], c: ['اللباس', 'Tenue', 'Outfit'], h: ['غطاء الرأس', 'Chapeau', 'Hat'], g: ['النظارات', 'Lunettes', 'Glasses'], s: ['الحذاء', 'Chaussures', 'Shoes'] };
+  let part = 'h';
+  function editor(list) {
+    const cur = looks[editing], opts = Fx.partsFor(cur.k || ''), keys = Object.keys(PART).filter((k) => opts[k] && opts[k].length > 1);
+    if (!keys.includes(part)) part = keys[0];
+    const full = (av) => Fx.svg(av, 'idle', 200, 1, 'down').replace(/ (width|height)="[^"]*"/g, '');
+    const me = art(full(cur), 'me'), chips = el('div', 'chips'), box = el('div', 'opts2');
+    keys.forEach((k) => { const b = el('button', k === part ? 'on' : '', tr(PART[k])); b.type = 'button'; b.addEventListener('click', () => { part = k; grid(); SFX.tap(); }); chips.append(b); });
+    opts[part].forEach((v) => {
+      const av = Object.assign({}, cur, { [part]: v });
+      const b = art(part === 'c' || part === 's' ? full(av) : headSvg(av), cur[part] === v ? 'on' : '', 'button'); b.type = 'button';
+      b.addEventListener('click', () => { const y = box.scrollTop; wear(av); grid(); list.querySelector('.opts2').scrollTop = y; SFX.tap(); });
+      box.append(b);
+    });
+    list.append(me, chips, box);
+  }
   function grid() {
     const kinds = $('kinds'), list = $('avGrid'), cur = looks[editing];
     kinds.textContent = ''; list.textContent = '';
-    [['', 'animals'], ['m', 'men'], ['f', 'women']].forEach(([k, name]) => {
+    [['', 'animals'], ['m', 'men'], ['f', 'women'], ['edit', 'edit']].forEach(([k, name]) => {
       const b = el('button', k === kind ? 'on' : '', t(name)); b.type = 'button';
-      b.addEventListener('click', () => { kind = k; grid(); });
+      b.addEventListener('click', () => { kind = k; grid(); SFX.tap(); });
       kinds.append(b);
     });
+    list.className = kind === 'edit' ? 'editing' : '';
+    if (kind === 'edit') return editor(list);
     const choices = kind ? Array.from({ length: 24 }, (_, n) => Fx.clean({ k: kind }, n + 1)) : Fx.parts.a.map((a, n) => Fx.clean({ a }, n + 1));
     choices.forEach((av) => {
       const on = kind ? JSON.stringify(av) === JSON.stringify(cur) : !cur.k && cur.a === av.a;
       const b = art(headSvg(av), on ? 'on' : '', 'button'); b.type = 'button';
       b.addEventListener('click', () => {
-        looks[editing] = av; sheet.hidden = true; versus(); SFX.good();
-        try { localStorage.setItem('games_av', JSON.stringify(looks)); } catch (e) {}
+        wear(av); sheet.hidden = true; SFX.good();
       });
       list.append(b);
     });

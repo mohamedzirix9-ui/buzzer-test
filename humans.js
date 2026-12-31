@@ -195,11 +195,13 @@ function arms(pose,t,sleeve,sk){
 function draw(o,mood,size,pose,t,kit){
  const sk=SKIN[o.sk]||SKIN.s2,hc=HAIR[o.hc]||HAIR.black,f=o.k==='f',hj=f&&String(o.hr).startsWith('hijab');
  const wear=kit.clothes(o.c),sleeve=(/fill="(#[0-9a-fA-F]{3,8})"/.exec(wear)||[0,'#2456c9'])[1];
- const p=pose&&pose!=='down'?pose:(mood==='happy'&&pose===undefined?'up':o.p||'down');
+ const p=pose==='run'?'down':pose&&pose!=='down'?pose:(mood==='happy'&&pose===undefined?'up':o.p||'down');
  const v=hj?veil(o.hr,VEIL[o.hj]||VEIL.rose):null;
  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -8 212 252" width="${size}" height="${size*1.19}">`;
  s+=hj?v[0]:hairBack(o.hr,hc);
- s+=P('M74 200h52l4 30h-22l-8-20l-8 20H70Z','#2b3350')+kit.shoes(o.s)+wear;
+ const run=pose==='run'?t:undefined;
+ s+=run===undefined?P('M74 200h52l4 30h-22l-8-20l-8 20H70Z','#2b3350'):[72,128].map((x,i)=>{const [dx,dy]=kit.runT(i,run);return L(`M${i?114:86} 200L${x+dx} ${224+dy}`,'#2b3350',22)}).join('');
+ s+=kit.shoes(o.s,run)+wear;
  s+=P('M87 130h26v24q-13 13-26 0Z',sk[0])+L('M88 142q12 9 24 0',sk[1],3);
  s+=E(53,100,9,12,sk[0],`stroke="${sk[1]}" stroke-width="2"`)+E(147,100,9,12,sk[0],`stroke="${sk[1]}" stroke-width="2"`);
  s+=P(f?'M100 40Q149 40 149 92Q148 124 122 141Q100 156 78 141Q52 124 51 92Q51 40 100 40Z':'M100 40Q150 40 149 94Q149 128 126 142Q100 156 74 142Q51 128 51 94Q50 40 100 40Z',sk[0]);
@@ -208,6 +210,7 @@ function draw(o,mood,size,pose,t,kit){
  s+=hj?v[1]:hairFront(o.hr,hc);
  if(f&&!hj)s+=earrings(o.er);
  s+=kit.glasses(o.g)+(o.h&&o.h!=='none'?kit.hat(o.h):'');
+ if(pose==='run')return s+[[68,-1],[132,1]].map(([sx,d])=>{const k=Math.sin(t*2*Math.PI)*d,x=100+d*(62+k*6),y=190-k*30,q=`M${sx} 170Q${sx+d*26} ${182-k*8} ${x} ${y}`;return L(q,'rgba(30,15,30,.28)',22)+L(q,sleeve,18)+E(x,y,11,11,sk[0])}).join('')+'</svg>';
  return s+arms(p,t,sleeve,sk)+'</svg>';
 }
 
