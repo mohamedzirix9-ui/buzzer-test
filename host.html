@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=28">
 <style>
 .wrap{padding-bottom:230px;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;gap:8px;align-items:center}
@@ -64,13 +64,37 @@ textarea.qin{min-height:64px}
 .teamstat{align-items:center;display:flex;justify-content:space-between;font-weight:800;padding:6px 0}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=27"></script>
-<script src="theme.js?v=27"></script>
+<script src="common.js?v=28"></script>
+<script src="theme.js?v=28"></script>
 <style>body.caving #qCard,body.caving #board,body.caving #modeSeg,body.caving .info,body.caving #aiFab,body.caving section.fx{display:none!important}</style>
 <style>#actions .dinfo{background:var(--card,#fbe9cc)!important;color:var(--text,#2a1220)!important;border-inline-start:5px solid var(--accent,#c2502f)!important;font-weight:800;padding:10px 12px}#actions .dinfo *{color:inherit!important}</style>
 <style>#setSheet .body{gap:8px}#setSheet .setg{padding:0 14px;flex-shrink:0}#setSheet .setg>summary{display:flex;align-items:center;gap:10px;min-height:56px;font-weight:900;cursor:pointer;list-style:none}#setSheet .setg>summary::-webkit-details-marker{display:none}#setSheet .setg>summary i{font-style:normal;font-size:1.25rem}#setSheet .setg>summary::after{content:"▾";margin-inline-start:auto;opacity:.6;transition:.2s}#setSheet .setg[open]>summary::after{transform:rotate(180deg)}#setSheet .setg[open]{padding-bottom:12px}#setSheet .setrow{border-top:1px solid var(--line);padding:6px 0}#setSheet .setrow.sub{padding-inline-start:14px}#setSheet .setrow.off{opacity:.4}#setSheet .setg h3{margin:12px 0 8px}#setSheet .setg h3{margin:12px 0 0;padding-bottom:4px;font-size:.85rem;opacity:.75;border-bottom:1px solid var(--line,rgba(0,0,0,.12))}</style>
 <style>body:has(#setSheet:not([hidden])) #aiFab,body:has(#histSheet:not([hidden])) #aiFab,body:has(#roomSheet:not([hidden])) #aiFab{display:none!important}</style>
 <style>#multBtn{direction:ltr}.info #time{margin-inline-start:auto;margin-inline-end:10px}#aiFab.docked{position:static;z-index:auto;width:46px;height:46px;flex-shrink:0;animation:none;filter:none}</style>
+<style>
+.modes button{padding:4px 4px 6px!important;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.modes button>span{display:block;width:100%;line-height:0}.modes button>span svg{width:100%!important;height:auto!important}
+.modes button small{font-size:.62rem;font-weight:800;line-height:1.25;opacity:.92}
+.dhead{display:flex;align-items:center;gap:12px;font-size:1.15rem;font-weight:900}.dhead span{width:120px;line-height:0;flex-shrink:0}.dhead svg{width:100%}
+.dstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dstats>div{background:var(--card,#fbe9cc);color:var(--text,#2a1220);border:3px solid #2a1a3e;border-radius:16px;text-align:center;padding:4px;box-shadow:0 4px 0 #2a1a3e}
+.dstats small{display:block;font-weight:800;font-size:.72rem}.dstats b{font-size:1.35rem;font-weight:900}
+.dcoin{display:inline-flex;align-items:center;gap:5px;direction:ltr;font-weight:900}
+.dcoin i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc21f 60%,#c98a10);border:2px solid #7a5200}
+.dmeter{position:relative;height:28px;flex-shrink:0;border-radius:99px;border:3px solid #2a1a3e;background:#fff8ea;overflow:hidden}
+.dmeter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3ddc75,#ffd23f,#ff4d5e);transition:width .5s}
+.dmeter span{position:relative;display:block;text-align:center;font-weight:900;font-size:.82rem;color:#2a1a3e;line-height:22px}
+.dteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.dteam{position:relative;display:flex;flex-direction:column;align-items:center;background:var(--card,#fbe9cc);color:var(--text,#2a1220);border:3px solid #2a1a3e;border-radius:18px;padding:6px 4px;min-width:0;font-weight:900}
+.dteam i svg{width:44px;height:52px}.dteam span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}.dteam small{font-size:.68rem;opacity:.75}
+.dteam.out{opacity:.55;filter:grayscale(.7)}.dteam.done{box-shadow:0 0 0 4px #3ddc75}
+.dteams.rank{display:flex;flex-direction:column}.dteams.rank .dteam{flex-direction:row;gap:10px;padding:4px 14px}.dteams.rank span{flex:1;font-size:1rem}.dteams.rank em{font-style:normal;font-size:1.3rem}.dteams.rank .r0{background:#ffd23f;color:#2a1a3e}
+.dstats>div,.dteam:not(.r0){background:#fff8ea!important;color:#2a1220!important}
+.dstats *,.dteam *{color:#2a1220!important}
+.dquest{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#fff8ea;color:#2a1220;border:3px solid #2a1a3e;border-radius:18px;padding:10px}
+.dquest h3{grid-column:1/-1;text-align:center;font-size:1.02rem;color:#2a1220!important}
+.dquest div{border-radius:12px;padding:8px;color:#fff;font-weight:900;text-align:center;opacity:.6}.dquest div.good{opacity:1;box-shadow:0 0 0 3px #22c55e}
+</style>
 </head>
 <body>
 <main class="wrap">
@@ -83,7 +107,7 @@ textarea.qin{min-height:64px}
   <div id="netWarn" class="card muted" hidden></div>
   <div id="cheatBox" class="cheatbox" role="alert" hidden></div>
   <div class="info"><span id="roundInfo"></span><span class="time" id="time"></span></div>
-  <div class="modes" id="modeSeg"><button type="button" data-mode="buzz"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c-12 0-17 9-17 19 0 12-6 15-6 19h46c0-4-6-7-6-19 0-10-5-19-17-19z" fill="#ffd23f" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32" cy="52" r="6" fill="#ff9f1c" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 8V4" stroke="#2a1a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M35 18l-10 16h7l-3 12 12-17h-7z" fill="#fff" stroke="#2a1a3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M7 20q1-7 6-11M57 20q-1-7-6-11" fill="none" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg><b data-t="modeBuzz"></b></button><button type="button" data-mode="choice"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="5" width="25" height="25" rx="7" fill="#e11d48" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="17.5" y="23.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">A</text><rect x="34" y="5" width="25" height="25" rx="7" fill="#0284c7" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="46.5" y="23.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">B</text><rect x="5" y="34" width="25" height="25" rx="7" fill="#d97706" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="17.5" y="52.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">C</text><rect x="34" y="34" width="25" height="25" rx="7" fill="#059669" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="46.5" y="52.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">D</text></svg><b data-t="modeChoice"></b></button><button type="button" class="cave" id="dragonBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 20L10 5l13 9M50 20l4-15-13 9" fill="#ffe2a8" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 11c-17 0-25 12-25 24 0 14 11 23 25 23s25-9 25-23c0-12-8-24-25-24z" fill="#2fae7a" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 30l12 5-2 5q-9 1-10-10zM47 30l-12 5 2 5q9 1 10-10z" fill="#ffd23f" stroke="#2a1a3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 46q14 12 28 0l-5 1-3 5-4-5-4 5-4-5-3 4z" fill="#fff" stroke="#2a1a3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><b id="caveName"></b></button></div>
+  <div class="modes" id="modeSeg"><button type="button" data-mode="buzz"><span data-art="buzz"></span><b data-t="modeBuzz"></b><small data-sub="buzz"></small></button><button type="button" data-mode="choice"><span data-art="choice"></span><b data-t="modeChoice"></b><small data-sub="choice"></small></button><button type="button" class="cave" id="dragonBtn"><span data-art="cave"></span><b id="caveName"></b><small data-sub="cave"></small></button></div>
   <section class="card q" id="qCard"></section>
   <section class="board" id="board"></section>
   <section class="fx">
@@ -112,7 +136,7 @@ textarea.qin{min-height:64px}
 <div class="sheet" id="qSheet" hidden><div>
   <header><h2 data-t="questions"></h2><button class="icon-btn" data-close data-i="x"></button></header>
   <div class="body">
-    <div class="modes" id="editSeg"><button type="button" data-mode="buzz"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c-12 0-17 9-17 19 0 12-6 15-6 19h46c0-4-6-7-6-19 0-10-5-19-17-19z" fill="#ffd23f" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32" cy="52" r="6" fill="#ff9f1c" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M32 8V4" stroke="#2a1a3e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M35 18l-10 16h7l-3 12 12-17h-7z" fill="#fff" stroke="#2a1a3e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M7 20q1-7 6-11M57 20q-1-7-6-11" fill="none" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg><b data-t="modeBuzz"></b></button><button type="button" data-mode="choice"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="5" width="25" height="25" rx="7" fill="#e11d48" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="17.5" y="23.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">A</text><rect x="34" y="5" width="25" height="25" rx="7" fill="#0284c7" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="46.5" y="23.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">B</text><rect x="5" y="34" width="25" height="25" rx="7" fill="#d97706" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="17.5" y="52.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">C</text><rect x="34" y="34" width="25" height="25" rx="7" fill="#059669" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><text x="46.5" y="52.5" font-family="system-ui,sans-serif" font-weight="900" font-size="16" fill="#fff" text-anchor="middle">D</text></svg><b data-t="modeChoice"></b></button></div>
+    <div class="modes" id="editSeg"><button type="button" data-mode="buzz"><span data-art="buzz"></span><b data-t="modeBuzz"></b><small data-sub="buzz"></small></button><button type="button" data-mode="choice"><span data-art="choice"></span><b data-t="modeChoice"></b><small data-sub="choice"></small></button></div>
     <details class="card" id="setsBox">
       <summary>📁 <span data-t="sets"></span> <span id="setCount"></span></summary>
       <div class="optrow"><input class="field" id="setName" maxlength="30" dir="auto"><button class="btn primary" id="setSave" data-t="save"></button></div>
@@ -183,16 +207,19 @@ textarea.qin{min-height:64px}
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=27"></script>
-<script src="sounds.js?v=27"></script>
-<script src="humans.js?v=27"></script>
-<script src="moves.js?v=27"></script>
-<script src="fx.js?v=27"></script>
-<script src="qr.js?v=27"></script>
-<script src="extra.js?v=27"></script>
-<script src="dragon.js?v=27"></script>
-<script src="dragon-host.js?v=27"></script>
-<script src="host.js?v=27"></script>
-<script src="ai.js?v=27"></script>
+<script src="net.js?v=28"></script>
+<script src="sounds.js?v=28"></script>
+<script src="humans.js?v=28"></script>
+<script src="moves.js?v=28"></script>
+<script src="fx.js?v=28"></script>
+<script src="qr.js?v=28"></script>
+<script src="extra.js?v=28"></script>
+<script src="dragon.js?v=28"></script>
+<script src="cave-bank.js?v=28"></script>
+<script src="mode-art.js?v=28"></script>
+<script>(function(){const L={ar:["أول من يضغط الجرس","اختر من أربعة أجوبة","اجمع الذهب أو اهرب"],fr:["Le plus rapide buzze","4 réponses au choix","Or ou fuite"],en:["Fastest one buzzes","Pick one of four","Grab gold or flee"]};const set=()=>{const t=L[C.lang]||L.ar;["buzz","choice","cave"].forEach((k,i)=>document.querySelectorAll("[data-sub="+k+"]").forEach((n)=>{if(n.textContent!==t[i])n.textContent=t[i];}));};set();setInterval(set,1500);})();</script>
+<script src="dragon-host.js?v=28"></script>
+<script src="host.js?v=28"></script>
+<script src="ai.js?v=28"></script>
 </body>
 </html>

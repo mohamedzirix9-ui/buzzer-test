@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   const D = {
-    ar: { setup: '🐉 إعدادات مغارة التنين', trips: 'عدد الرحلات', mood: 'مزاج التنين', m0: 'نعسان', m1: 'عادي', m2: 'عصبي', tDecide: 'وقت القرار', tAnswer: 'وقت الجواب', order: 'الأسئلة', o0: 'بالترتيب', o1: 'عشوائية', enter: 'ادخلوا المغارة', back: 'رجوع', need: 'أضف أسئلة اختيارات أولاً (سؤالان على الأقل)', inCave: 'في المغارة', fled: 'خارجها', right: 'الجواب الصحيح', next: 'التالي', pause: '⏸️ إيقاف مؤقت', resume: '▶️ متابعة', undo: '↩️ تراجع عن آخر خطوة', finish: 'إنهاء اللعبة', sure: 'إنهاء لعبة المغارة الآن؟', again: 'لعبة جديدة', exit: 'خروج من المغارة', chose: 'اختاروا', answered: 'أجابوا', intro: 'الدخول…', wake: 'استيقظ التنين!', tripEnd: 'انتهت الرحلة', treasure: 'النتيجة النهائية', sec: 'ث' },
-    fr: { setup: '🐉 Réglages de la grotte', trips: 'Expéditions', mood: 'Humeur du dragon', m0: 'Endormi', m1: 'Normal', m2: 'Nerveux', tDecide: 'Temps de décision', tAnswer: 'Temps de réponse', order: 'Questions', o0: 'Dans l’ordre', o1: 'Aléatoires', enter: 'Entrer dans la grotte', back: 'Retour', need: 'Ajoutez d’abord des questions à choix (au moins 2)', inCave: 'Dans la grotte', fled: 'Dehors', right: 'Bonne réponse', next: 'Suivant', pause: '⏸️ Pause', resume: '▶️ Reprendre', undo: '↩️ Annuler l’étape', finish: 'Terminer', sure: 'Terminer la partie maintenant ?', again: 'Nouvelle partie', exit: 'Quitter la grotte', chose: 'Ont choisi', answered: 'Ont répondu', intro: 'Entrée…', wake: 'Le dragon se réveille !', tripEnd: 'Fin de l’expédition', treasure: 'Résultat final', sec: 's' },
-    en: { setup: '🐉 Dragon’s cave settings', trips: 'Trips', mood: 'Dragon’s mood', m0: 'Sleepy', m1: 'Normal', m2: 'Nervous', tDecide: 'Decision time', tAnswer: 'Answer time', order: 'Questions', o0: 'In order', o1: 'Shuffled', enter: 'Enter the cave', back: 'Back', need: 'Add choice questions first (at least 2)', inCave: 'In the cave', fled: 'Outside', right: 'Correct answer', next: 'Next', pause: '⏸️ Pause', resume: '▶️ Resume', undo: '↩️ Undo last step', finish: 'Finish game', sure: 'Finish the cave game now?', again: 'New game', exit: 'Leave the cave', chose: 'Chose', answered: 'Answered', intro: 'Entering…', wake: 'The dragon woke!', tripEnd: 'Trip over', treasure: 'Final result', sec: 's' }
+    ar: { setup: 'إعدادات مغارة التنين', trips: 'عدد الرحلات', mood: 'مزاج التنين', m0: 'نعسان', m1: 'عادي', m2: 'عصبي', tDecide: 'وقت القرار', tAnswer: 'وقت الجواب', order: 'ترتيب الأسئلة', src: 'مصدر الأسئلة', s0: 'أسئلة المغارة', s1: 'أسئلتي', gold: 'ذهب العمق', o0: 'بالترتيب', o1: 'عشوائية', enter: 'ادخلوا المغارة', back: 'رجوع', need: 'أضف أسئلة اختيارات أولاً (سؤالان على الأقل)', inCave: 'في المغارة', fled: 'خارجها', right: 'الجواب الصحيح', next: 'التالي', pause: 'إيقاف مؤقت', resume: 'متابعة', undo: 'تراجع عن آخر خطوة', finish: 'إنهاء اللعبة', sure: 'إنهاء لعبة المغارة الآن؟', again: 'لعبة جديدة', exit: 'خروج من المغارة', chose: 'اختاروا', answered: 'أجابوا', intro: 'الدخول…', wake: 'استيقظ التنين!', tripEnd: 'انتهت الرحلة', treasure: 'النتيجة النهائية', sec: 'ث' },
+    fr: { setup: 'Réglages de la grotte', trips: 'Expéditions', mood: 'Humeur du dragon', m0: 'Endormi', m1: 'Normal', m2: 'Nerveux', tDecide: 'Temps de décision', tAnswer: 'Temps de réponse', order: 'Ordre', src: 'Questions', s0: 'De la grotte', s1: 'Les miennes', gold: 'Or', o0: 'Dans l’ordre', o1: 'Aléatoires', enter: 'Entrer dans la grotte', back: 'Retour', need: 'Ajoutez d’abord des questions à choix (au moins 2)', inCave: 'Dans la grotte', fled: 'Dehors', right: 'Bonne réponse', next: 'Suivant', pause: 'Pause', resume: 'Reprendre', undo: 'Annuler l’étape', finish: 'Terminer', sure: 'Terminer la partie maintenant ?', again: 'Nouvelle partie', exit: 'Quitter la grotte', chose: 'Ont choisi', answered: 'Ont répondu', intro: 'Entrée…', wake: 'Le dragon se réveille !', tripEnd: 'Fin de l’expédition', treasure: 'Résultat final', sec: 's' },
+    en: { setup: 'Dragon’s cave settings', trips: 'Trips', mood: 'Dragon’s mood', m0: 'Sleepy', m1: 'Normal', m2: 'Nervous', tDecide: 'Decision time', tAnswer: 'Answer time', order: 'Order', src: 'Questions', s0: 'Cave pack', s1: 'Mine', gold: 'Gold', o0: 'In order', o1: 'Shuffled', enter: 'Enter the cave', back: 'Back', need: 'Add choice questions first (at least 2)', inCave: 'In the cave', fled: 'Outside', right: 'Correct answer', next: 'Next', pause: 'Pause', resume: 'Resume', undo: 'Undo last step', finish: 'Finish game', sure: 'Finish the cave game now?', again: 'New game', exit: 'Leave the cave', chose: 'Chose', answered: 'Answered', intro: 'Entering…', wake: 'The dragon woke!', tripEnd: 'Trip over', treasure: 'Final result', sec: 's' }
   };
   const T = (k) => (D[C.lang] || D.ar)[k];
   const MAXDEPTH = 8;
@@ -14,7 +14,7 @@
   window.DragonHost = function (api) {
     let setup = false, refs = [], watching = '', undo = null, soon = null;
     const S = () => api.S(), G = () => S().dragon;
-    const opts = () => (S().dragonOpts = Object.assign({ trips: 3, mood: 1, tDecide: 8, tAnswer: 20, order: 1 }, S().dragonOpts));
+    const opts = () => (S().dragonOpts = Object.assign({ trips: 3, mood: 1, tDecide: 8, tAnswer: 20, order: 1, src: 0 }, S().dragonOpts));
     const ids = () => api.teams().map((_, i) => i + 1);
     const inside = () => ids().filter((n) => G().inside[n]);
     // المتصلون فقط ننتظرهم
@@ -58,9 +58,9 @@
       }
     }
     function start() {
-      const pool = api.pool();
+      const o = opts(), pool = o.src === 0 && window.CaveBank ? CaveBank(C.lang) : api.pool();
       if (pool.length < 2) { api.toast(T('need')); return; }
-      const o = opts(), order = pool.map((_, i) => i);
+      const order = pool.map((_, i) => i);
       if (o.order) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
       const bank = {}, bag = {};
       ids().forEach((n) => { bank[n] = 0; bag[n] = 0; });
@@ -189,13 +189,14 @@
       const g = G(), el = C.el;
       if (!g) {
         const o = opts();
-        a.appendChild(el('div', 'who', T('setup')));
+        const hero = el('div', 'dhead'); hero.innerHTML = '<span>' + window.MODEART.cave + '</span><b></b>'; hero.querySelector('b').textContent = T('setup').replace('🐉 ', ''); a.appendChild(hero);
         const seg = (label, k, values, names) => {
           a.appendChild(el('div', 'muted', label));
           const s = el('div', 'seg'); s.dataset.opt = k;
           values.forEach((v, i) => { const b = el('button', o[k] === v ? 'on' : '', names[i]); b.addEventListener('click', () => { o[k] = v; commit(); }); s.appendChild(b); });
           a.appendChild(s);
         };
+        seg(T('src'), 'src', [0, 1], [T('s0'), T('s1')]);
         seg(T('trips'), 'trips', [1, 2, 3, 5], ['1', '2', '3', '5']);
         seg(T('mood'), 'mood', [0, 1, 2], [T('m0'), T('m1'), T('m2')]);
         seg(T('tDecide'), 'tDecide', [5, 8, 12], ['5', '8', '12'].map((x) => x + ' ' + T('sec')));
@@ -210,18 +211,28 @@
       const list = inside();
       if (g.phase === 'decide' || g.phase === 'ask') head.appendChild(el('small', '', Object.keys(g.done).length + ' / ' + list.length));
       a.appendChild(head);
-      const names = (arr) => arr.map((n) => api.teams()[n - 1].name).join(' · ') || '—';
-      const info = el('div', 'card dinfo', Dragon.T('trip') + ' ' + g.trip + '/' + g.trips + ' · ' + Dragon.T('depth') + ' ' + g.depth + ' · ' + Dragon.T('noise') + ' ' + g.noise + '%');
-      info.appendChild(el('div', '', T('inCave') + ': ' + names(list)));
-      info.appendChild(el('div', '', T('fled') + ': ' + names(ids().filter((n) => !g.inside[n]))));
+      const face = (n, cls) => { const d = api.teams()[n - 1], x = el('div', 'dteam ' + cls); const p = el('i'); p.innerHTML = Fx.svg(d.av, 'idle', 48, n); const nm = el('span', '', d.name); nm.dir = 'auto'; x.append(p, nm); return x; };
+      const coins = (v) => { const x = el('b', 'dcoin'); x.append(el('i'), document.createTextNode(String(v))); return x; };
+      const info = el('div', 'dstats');
+      [[Dragon.T('trip'), g.trip + '/' + g.trips], [Dragon.T('depth'), g.depth]].forEach(([k, v]) => { const x = el('div'); x.append(el('small', '', k), el('b', '', v)); info.appendChild(x); });
+      const gx = el('div'); gx.append(el('small', '', T('gold')), coins(g.gold)); info.appendChild(gx);
       a.appendChild(info);
+      const nz = el('div', 'dmeter'); const bar = el('i'); bar.style.width = g.noise + '%'; nz.append(bar, el('span', '', Dragon.T('noise') + ' ' + g.noise + '%')); a.appendChild(nz);
+      if (g.phase !== 'treasure') {
+        const tm = el('div', 'dteams');
+        ids().forEach((n) => { const x = face(n, (g.inside[n] ? 'in' : 'out') + (g.done[n] && (g.phase === 'ask' || g.phase === 'decide') ? ' done' : '')); x.append(el('small', '', g.inside[n] ? T('inCave') : T('fled')), coins((g.bank[n] || 0) + (g.bag[n] || 0))); tm.appendChild(x); });
+        a.appendChild(tm);
+      }
       if ((g.phase === 'ask' || g.phase === 'reveal') && g.q) {
-        const q = el('div', 'card dinfo', g.q.q); q.dir = 'auto';
-        q.appendChild(el('div', '', '✅ ' + g.q.c.map((k) => g.q.options[k]).join(' · ')));
+        const q = el('div', 'dquest'); const h = el('h3', '', g.q.q); h.dir = 'auto'; q.appendChild(h);
+        const letters = C.letters();
+        g.q.options.forEach((o, k) => { const x = el('div', 'o' + k + (g.q.c.includes(k) ? ' good' : '')); x.dir = 'auto'; x.textContent = (g.q.c.includes(k) ? '✓ ' : letters[k] + ' · ') + o; q.appendChild(x); });
         a.appendChild(q);
       }
       if (g.phase === 'treasure') {
-        ids().slice().sort((x, y) => g.bank[y] - g.bank[x]).forEach((n, i) => a.appendChild(el('div', 'card dinfo', (i + 1) + '. ' + api.teams()[n - 1].name + ' — ' + g.bank[n] + ' 🪙')));
+        const rank = el('div', 'dteams rank');
+        ids().slice().sort((x, y) => g.bank[y] - g.bank[x]).forEach((n, i) => { const x = face(n, 'r' + i); x.prepend(el('em', '', i + 1)); x.appendChild(coins(g.bank[n])); rank.appendChild(x); });
+        a.appendChild(rank);
         const again = button('primary big', T('again'), () => { S().dragon = null; setup = true; commit(); }, 'play'); again.id = 'dAgain';
         const out = button('', T('exit'), exit, 'x'); out.id = 'dExit';
         a.append(again, out);

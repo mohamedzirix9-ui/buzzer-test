@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=28">
 <style>
 .wrap{display:flex;flex-direction:column;gap:18px;min-height:100dvh;justify-content:center;padding-bottom:26px}
 :root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#2f9bff;--p2:#ff4d5e}
@@ -67,9 +67,19 @@ html body #newsSheet .tp{max-height:82dvh;display:flex;flex-direction:column;ove
 html body #newsSheet #newsList li b{display:block;font-weight:900;color:#2a1a3e!important;margin-bottom:2px}
 html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height:1.55;color:#2a1a3e!important}
 @media (prefers-reduced-motion:reduce){#newsBtn,#newsDot{animation:none}}
+.big{display:block;overflow:hidden;text-decoration:none}
+.big.quiz{background:var(--p1);color:#fff}
+.art3,.big .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--ink);border-bottom:4px solid var(--ink)}
+.art3 i{display:block;line-height:0}.art3 svg{width:100%;height:100%}
+.big .cap{display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:start}
+.big .cap b{display:block;font-size:1.35rem;font-weight:900;text-shadow:0 2px 0 rgba(42,26,62,.5)}
+.big .cap small{display:block;font-weight:800;font-size:.85rem;line-height:1.35}
+.badge.num{font-size:1.5rem;font-weight:900}
+.wrap{padding-bottom:90px}
+@media(min-width:860px){.wrap{display:grid;width:min(100%,940px);grid-template-columns:1fr 1fr;align-content:center}.wrap>.lang,.wrap>#newsBtn,.wrap>.hero{grid-column:1/-1;justify-self:center}.wrap>.joinbox,.wrap>.row{grid-column:1/-1}}
 </style>
-<script src="common.js?v=27"></script>
-<script src="theme.js?v=27"></script>
+<script src="common.js?v=28"></script>
+<script src="theme.js?v=28"></script>
 </head>
 <body>
 <main class="wrap">
@@ -79,13 +89,19 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
     <div class="cast"><span class="pal" id="pal1"></span><span class="bellbtn" data-i="bell"></span><span class="pal r" id="pal2"></span></div>
     <h1 data-t="appName"></h1><p data-t="tagline"></p>
   </div>
-  <a class="toon host" href="host.html"><span class="badge" data-i="users"></span><span><b data-t="iHost"></b><small data-t="iHostSub"></small></span></a>
   <section class="toon joinbox">
     <h2 data-t="joinTeam"></h2>
     <div class="line"><input id="code" class="field" inputmode="numeric" maxlength="6" placeholder="000000"><button id="join" class="btn" data-t="join"></button></div>
     <div class="muted" data-t="code"></div>
   </section>
-  <a class="toon games" href="game.html"><span class="shots" id="shots"><i></i><i></i><i></i></span><span class="cap"><b data-t="single"></b><span class="sub" data-t="singleSub"></span></span></a>
+  <a class="toon big quiz" href="host.html">
+    <span class="art3"><i data-art="buzz"></i><i data-art="choice"></i><i data-art="cave"></i></span>
+    <span class="cap"><span class="badge" data-i="users"></span><span><b data-t="iHost"></b><small data-t="iHostSub"></small></span></span>
+  </a>
+  <a class="toon big games" href="game.html">
+    <span class="shots" id="shots"><i></i><i></i><i></i></span>
+    <span class="cap"><span class="badge num">56</span><span><b data-t="single"></b><small class="sub" id="gamesSub"></small></span></span>
+  </a>
   <div class="row">
     <button type="button" class="toon tile" id="screen"><span class="badge" data-i="tv"></span><b data-t="screen"></b><small data-t="screenSub"></small></button>
     <button type="button" class="toon tile" id="themeBtn" aria-haspopup="dialog"><span class="sw" id="themeSw"></span><b data-t="themes"></b><small id="themeName"></small></button>
@@ -102,10 +118,11 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   <div class="tpgrid" id="themeGrid" role="radiogroup"></div>
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
-<script src="moves.js?v=27"></script>
-<script src="humans.js?v=27"></script>
-<script src="fx.js?v=27"></script>
-<script src="games-art.js?v=27"></script>
+<script src="moves.js?v=28"></script>
+<script src="humans.js?v=28"></script>
+<script src="fx.js?v=28"></script>
+<script src="games-art.js?v=28"></script>
+<script src="mode-art.js?v=28"></script>
 <script>
 (function () {
   const $ = C.$;
@@ -135,15 +152,14 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('themeSheet').addEventListener('click', (e) => { if (e.target === $('themeSheet') || e.target.closest('[data-close]')) $('themeSheet').hidden = true; });
   $('theme').addEventListener('change', () => { Theme.apply($('theme').value); try { localStorage.setItem('buzzer_theme_pick', $('theme').value); } catch (e) {} themeList(); });
   // «تحديث جديد»: عند كل تحديث أضف رقماً جديداً في VER حتى تظهر النقطة من جديد
-  const VER = '27';
+  const VER = '28';
   const NEWS = {
     btn: ['تحديث جديد', 'Nouveautés', 'What’s new'], title: ['ما الجديد؟', 'Quoi de neuf ?', 'What’s new?'], date: ['تحديث 31 دجنبر 2026', 'Mise à jour du 31 décembre 2026', 'Update of 31 December 2026'],
     items: [
-      [['15 خريطة لكل لعبة', '15 cartes par jeu', '15 maps per game'], ['تُختار عشوائياً، ولكل عالم شكله. الشخصيات تجري في السومو وكرة القدم.', 'Choisies au hasard. Les personnages courent au sumo et au football.', 'Picked at random. Characters now run in sumo and soccer.']],
-      [['30 سيارة وتعديل الشخصية', '30 voitures et personnages modifiables', '30 cars and character editing'], ['اختر سيارتك من 30، وغيّر شعر شخصيتك ولباسها وقبعتها.', 'Choisis parmi 30 voitures et change les cheveux, la tenue et le chapeau.', 'Choose from 30 cars and change hair, outfit and hat.']],
-      [['متعدد الألعاب', 'Jeux à deux', 'Two-player games'], ['18 لعبة للاعبين على هاتف واحد، منها الشطرنج وكرة السلة والسهام، مع كأس وشخصيات وقرعة البداية.', '18 jeux à deux sur un téléphone, dont échecs, basket et fléchettes, avec coupe, personnages et tirage au sort.', '18 games for two on one phone, including chess, basketball and darts, with a cup, characters and a starting draw.']],
-      [['مغارة التنين', 'La grotte du dragon', 'Dragon cave'], ['طور جديد للمسابقة فيه تنين ومغارة وأصوات وحركات.', 'Un nouveau mode de quiz avec dragon, grotte, sons et animations.', 'A new quiz mode with a dragon, a cave, sounds and animations.']],
-      [['الشخصيات والفرق', 'Personnages et équipes', 'Characters and teams'], ['حيوانات ورجال ونساء بملابس كثيرة، والفريق يحتفظ باسمه وشخصيته.', 'Animaux, hommes et femmes, nombreuses tenues ; l’équipe garde son nom et son personnage.', 'Animals, men and women with many outfits; teams keep their name and character.']],
+      [['56 لعبة', '56 jeux', '56 games'], ['45 لعبة ساحة للاعبين حتى أربعة بعصا تحكم حرة، وسباقات سيارات وقوارب، و11 لعبة ثنائية.', '45 jeux d’arène jusqu’à 4 au joystick, courses, et 11 jeux à deux.', '45 arena games for up to four with a free joystick, races, and 11 two-player games.']],
+      [['العب ضد الذكاء الاصطناعي', 'Jouez contre l’IA', 'Play against AI'], ['حتى 3 خصوم آليين بثلاث مستويات، ولكل واحد شخصية تعدّلها.', 'Jusqu’à 3 adversaires, 3 niveaux, personnages modifiables.', 'Up to 3 bots, 3 levels, editable characters.']],
+      [['الفرق', 'Les équipes', 'Teams'], ['الاسم والشخصية يبقيان في هاتف الفريق، وبعد المباراة يمكنه الذهاب للواجهة الرئيسية ثم يرجع وحده.', 'Le nom et le personnage restent sur le téléphone ; retour automatique au match suivant.', 'Name and character stay on the phone; auto-return for the next match.']],
+      [['مغارة التنين والأطوار', 'Grotte et modes', 'Cave and modes'], ['أسئلة خاصة بالمغارة، لوحة حَكَم جديدة، وصور تشرح كل طور.', 'Questions dédiées, nouveau tableau, images explicatives.', 'Dedicated questions, new panel, clearer mode art.']],
       [['المظاهر', 'Les thèmes', 'Themes'], ['مظاهر متحركة جديدة، منها مظاهر احترافية.', 'Nouveaux thèmes animés, dont des thèmes professionnels.', 'New animated themes, including professional ones.']],
       [['المساعد الذكي', 'Assistant IA', 'AI assistant'], ['يساعد الحَكَم على تحضير الأسئلة.', 'Il aide l’arbitre à préparer les questions.', 'Helps the referee prepare questions.']],
       [['منع الغش', 'Anti-triche', 'Anti-cheat'], ['الخروج من الصفحة أثناء الجولة يُكتشف، وعلامة مائية باسم الفريق تظهر فوق الأسئلة.', 'Quitter la page est détecté, et le nom de l’équipe s’affiche en filigrane sur les questions.', 'Leaving the page is detected, and the team name is watermarked over questions.']],
@@ -171,6 +187,7 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
     document.querySelectorAll('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === C.lang));
     themeList();
     paintNews();
+    $('gamesSub').textContent = ['بالانالوغ، ضد أصدقائك أو الذكاء الاصطناعي', 'Au joystick, contre vos amis ou l’IA', 'Joystick games vs friends or AI'][NL()];
   }
   document.querySelectorAll('#lang button').forEach((b) => b.addEventListener('click', () => {
     lang(b.dataset.l);
@@ -188,11 +205,12 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('join').addEventListener('click', () => go('player.html'));
   $('screen').addEventListener('click', () => go('screen.html'));
   // شخصيتا الترحيب وأغلفة الألعاب
-  $('pal1').innerHTML = Fx.svg({ a: 'fox' }, 'happy', 100, 1);
-  $('pal2').innerHTML = Fx.svg({ a: 'panda' }, 'happy', 100, 2);
-  ['sumo', 'race', 'hockey'].forEach((id, i) => { $('shots').children[i].innerHTML = Art.cover(id); });
+  $('pal1').innerHTML = Fx.svg({ a: 'fox' }, 'idle', 100, 1);
+  $('pal2').innerHTML = Fx.svg({ a: 'panda' }, 'idle', 100, 2);
+  ['sumo', 'race', 'tanks'].forEach((id, i) => { $('shots').children[i].innerHTML = Art.cover(id); });
   lang(C.lang);
 })();
 </script>
+<script src="back.js?v=28"></script>
 </body>
 </html>

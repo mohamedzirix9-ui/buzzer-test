@@ -268,3 +268,46 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @media (min-width:900px){#menu{max-width:1100px}#list{grid-template-columns:repeat(4,1fr)}#versus{max-width:620px;margin-inline:auto}#cup{max-width:620px;margin:0 auto 18px;display:flex}#play{background:#0f0922}#arena{max-width:560px;margin:0 auto;left:0;right:0}}
 #avGrid .opts2{grid-auto-rows:84px}
 #avGrid .opts2 button{aspect-ratio:auto;height:84px;padding:3px}
+
+/* ---- أربعة لاعبين ---- */
+.s0{--c:#2f9bff}.s1{--c:#ff4d5e}.s2{--c:#2fc765}.s3{--c:#ffbe1f}
+#versus{grid-template-columns:repeat(4,1fr);gap:7px}
+#versus .prof{background:var(--c);padding:6px 3px 8px;gap:5px;border-radius:20px;min-width:0}
+#versus .prof .who{background:none;border:0;padding:0;color:#fff;display:flex;flex-direction:column;align-items:center;width:100%}
+#versus .prof .face{width:min(64px,100%);height:auto;aspect-ratio:1}
+#versus .prof b{font-size:.78rem;white-space:nowrap}
+#versus .prof .pen{width:22px;height:22px;top:4px;inset-inline-end:4px}
+#versus .prof .pen svg{width:13px;height:13px}
+#versus .mode{width:94%;border:2.5px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:900;font-size:.8rem;padding:4px 0}
+#versus .prof.off{filter:grayscale(1);opacity:.6}
+.level{grid-column:1/-1;display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:5px 8px;font-weight:900;box-shadow:0 4px 0 var(--ink)}
+.level span{flex:1.3;font-size:.9rem}
+.level button{flex:1;border:2.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font-weight:900;padding:6px 0;font-size:.85rem}
+.level button.on{background:var(--sun)}
+.veil.solo{display:flex;flex-direction:column}
+.veil.solo>.zone{flex:1;transform:none;min-height:0;overflow-y:auto;justify-content:safe center}
+.veil.solo .cover{width:min(230px,64vw);aspect-ratio:10/7;flex:none;border:3px solid var(--ink);border-radius:18px;overflow:hidden}
+.who,.rank{display:flex;gap:8px}
+.who>div{display:flex;flex-direction:column;align-items:center}
+.who .face{width:52px;height:52px;border-radius:50%;background:var(--paper);border:4px solid var(--c);overflow:hidden}
+.who small{font-weight:900;font-size:.75rem}
+.rank{flex-direction:column;width:min(340px,92%)}
+.rank>div{display:flex;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-inline-start:14px solid var(--c);border-radius:16px;padding:4px 10px;font-weight:900}
+.rank .face{width:44px;height:44px;overflow:hidden}
+.rank span{flex:1;text-align:start}
+#arena .ctrls{display:flex;flex:0 0 min(24%,190px);gap:6px;padding:6px;background:#2a1a3e;direction:ltr}
+#arena .ctrls.c1{transform:rotate(180deg)}
+.seat{flex:1;display:flex;align-items:stretch;gap:6px;min-width:0}
+.stick{flex:1;position:relative;border-radius:22px;background:color-mix(in srgb,var(--c) 26%,transparent);border:3px solid var(--c);touch-action:none;overflow:hidden}
+.stick i{position:absolute;left:50%;top:50%;width:94px;height:94px;margin:-47px 0 0 -47px;border-radius:50%;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.55);pointer-events:none}
+.stick b{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.45)}
+.seat .act{flex:0 0 72px;align-self:center;width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:var(--c);color:#fff;font-weight:900;font-size:.85rem;touch-action:none}
+.seat .act.down{transform:scale(.9);filter:brightness(1.2)}
+#arena .mid canvas{touch-action:none}
+.score.four{gap:6px}
+.score.four b{color:#fff;border:3px solid var(--ink);border-radius:12px;min-width:36px;padding:0 6px}
+.cv{display:block;position:relative;width:100%;height:100%;aspect-ratio:10/7;background-size:cover;background-position:center}
+.cv>svg{position:absolute!important;bottom:6%;width:32%!important;height:66%!important}
+.cv>svg:nth-of-type(1){left:2%}
+.cv>svg:nth-of-type(2){right:2%;left:auto}
+.veil.solo.many .cover,.veil.solo .cover{display:block!important}

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=28">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -50,8 +50,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #wm[hidden]{display:none}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=27"></script>
-<script src="theme.js?v=27"></script>
+<script src="common.js?v=28"></script>
+<script src="theme.js?v=28"></script>
 <style>#buzz:disabled #main,#buzz:disabled #sub{text-shadow:0 0 6px #000,0 2px 8px #000}#edit,#change{background:var(--card)!important;color:var(--text)!important;border-radius:99px;padding:5px 18px;align-self:center}#edit[hidden]{display:none}</style>
 </head>
 <body>
@@ -69,14 +69,14 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <button id="change" hidden></button>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=27"></script>
-<script src="sounds.js?v=27"></script>
-<script src="humans.js?v=27"></script>
-<script src="moves.js?v=27"></script>
-<script src="fx.js?v=27"></script>
-<script src="qr.js?v=27"></script>
-<script src="extra.js?v=27"></script>
-<script src="dragon.js?v=27"></script>
+<script src="net.js?v=28"></script>
+<script src="sounds.js?v=28"></script>
+<script src="humans.js?v=28"></script>
+<script src="moves.js?v=28"></script>
+<script src="fx.js?v=28"></script>
+<script src="qr.js?v=28"></script>
+<script src="extra.js?v=28"></script>
+<script src="dragon.js?v=28"></script>
 <script>
 (function () {
   'use strict';
@@ -89,6 +89,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   const fresh = () => Math.random().toString(36).slice(2, 10);
   const read = (s, k) => { try { return window[s].getItem(k) || ''; } catch (e) { return ''; } };
   const write = (s, k, v) => { try { window[s].setItem(k, v); } catch (e) {} };
+  try { sessionStorage.removeItem('buzzer_back'); } catch (e) {}
   const pidReady = new Promise((done) => {
     const keep = () => { myId = read('localStorage', 'buzzer_pid') || fresh(); write('localStorage', 'buzzer_pid', myId); write('sessionStorage', 'pid', myId); done(); };
     const other = () => { myId = read('sessionStorage', 'pid'); if (!myId || myId === read('localStorage', 'buzzer_pid')) { myId = fresh(); write('sessionStorage', 'pid', myId); } done(); };
@@ -128,16 +129,23 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       joining = false;
       if (err) { Net.denied(); return; }
       if (mine !== team) return;
-      if (ok) { joined = true; save(); ref.onDisconnect().set({ id: myId, online: false }); }
+      if (ok) { joined = true; save(); ref.onDisconnect().set({ id: myId, online: false }); Net.room(room, 'profiles/' + mine).onDisconnect().remove(); }
       else { joined = false; refused[mine] = Date.now(); team = 0; C.toast(C.t('busy')); }
       render();
     }, false);
+  }
+  function dropProfile(n) {
+    const ref = Net.room(room, 'profiles/' + n);
+    ref.onDisconnect().cancel();
+    if (profiles && profiles[n] && profiles[n].by === myId) ref.remove().catch(() => {});
+    restored = '';
   }
   function leave() {
     if (team) {
       const ref = Net.room(room, 'players/' + team);
       ref.onDisconnect().cancel();
       ref.set({ id: myId, online: false }).catch(() => {});
+      dropProfile(team);
     }
     team = 0; joined = false; byHand = true; draft = null; save();
     render();
@@ -146,8 +154,9 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   // شاشة تجهيز الفريق: الاسم والأفاتار يختارهما الفريق
   function openSetup() {
     const me = C.teamList(view).find((d) => d.n === team);
-    const p = (profiles && profiles[team]) || {};
-    draft = { name: p.name || (me ? me.name : ''), av: Fx.clean(p.av || (me && me.av), team) };
+    // لا نأخذ شيئاً من الفريق الذي كان في هذه الخانة قبلنا
+    const p = profiles && profiles[team] && profiles[team].by === myId ? profiles[team] : myTeams()[0] || {};
+    draft = { name: p.name || C.t('team') + ' ' + team, av: Fx.clean(p.av || (me && !myTeams()[0] && me.av), team) };
     tab = 'a'; setupKey = '';
     render();
   }
@@ -162,16 +171,19 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   }
   function sendProfile(value) {
     Net.room(room, 'profiles/' + team).set(value).catch(Net.denied);
+    Net.room(room, 'profiles/' + team).onDisconnect().remove();
     profiles = Object.assign({}, profiles); profiles[team] = value;
   }
-  // عند العودة تُستعاد الفرقة المحفوظة مباشرة دون إعادة كتابة، ما لم يكن اسمها مستعملاً عند فريق آخر
+  // الاسم والشخصية ملك هاتف الفريق: يأتيان معه إلى أي غرفة، ويمكن تعديلهما عند الدخول
+  const sure = () => { try { return sessionStorage.getItem('buzzer_ok') === room + '/' + team; } catch (e) { return false; } };
+  const setSure = () => { try { sessionStorage.setItem('buzzer_ok', room + '/' + team); } catch (e) {} };
   function restore() {
     const mine = myTeams()[0];
-    if (!mine || restored === room + '/' + team) return false;
-    restored = room + '/' + team;
-    if (Object.keys(profiles).some((n) => Number(n) !== team && profiles[n] && profiles[n].name === mine.name && profiles[n].by !== myId)) return false;
+    if (!mine) {
+      if (profiles[team] && profiles[team].by !== myId) { Net.room(room, 'profiles/' + team).remove().catch(Net.denied); delete profiles[team]; }
+      return false;
+    }
     sendProfile({ name: String(mine.name).slice(0, 22), av: Fx.clean(mine.av, team), by: myId });
-    C.toast(C.t('welcomeBack') + ' ' + mine.name);
     return true;
   }
   function renderSetup() {
@@ -187,7 +199,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     setupKey = key;
     const tabLeft = box.querySelector('.tabs') ? box.querySelector('.tabs').scrollLeft : 0;
     box.textContent = '';
-    const pic = C.el('div', 'av'); pic.id = 'preview'; pic.innerHTML = Fx.svg(draft.av, kind === 'a' ? 'happy' : 'idle', 150, team);
+    const pic = C.el('div', 'av'); pic.id = 'preview'; pic.innerHTML = Fx.svg(draft.av, 'idle', 150, team);
     const name = C.el('input', 'field'); name.id = 'tname'; name.maxLength = 22; name.value = draft.name; name.placeholder = C.t('teamName'); name.dir = 'auto';
     name.addEventListener('input', () => { draft.name = name.value; });
     const kinds = C.el('div', 'kinds');
@@ -242,7 +254,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       const me = C.teamList(view).find((d) => d.n === team);
       const value = { name: draft.name.trim().slice(0, 22) || (me ? me.name : C.t('team') + ' ' + team), av: draft.av, by: myId };
       sendProfile(value); keepTeam(value.name, value.av);
-      restored = room + '/' + team;
+      setSure();
       draft = null; C.audio(); render();
     });
     box.append(C.el('h1', '', C.t('setupTitle')), pic, name, mine, kinds, tabs, grid, ok);
@@ -321,6 +333,22 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     }
     b.textContent = Extra.T('myReview'); b.hidden = false;
   }
+  function homeButton() {
+    const over = !!(view && team && (view.phase === 'champion' || (view.phase === 'dragon' && view.dragon && view.dragon.phase === 'treasure')));
+    let b = $('goHome');
+    if (!over) { if (b) b.hidden = true; return; }
+    if (!b) {
+      b = C.el('button', 'xbtn go'); b.id = 'goHome'; b.type = 'button';
+      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:90;min-height:54px;font-size:1.1rem';
+      b.addEventListener('click', () => {
+        try { sessionStorage.setItem('buzzer_back', JSON.stringify({ room, team })); } catch (e) {}
+        location.href = 'index.html';
+      });
+      document.body.appendChild(b);
+    }
+    b.textContent = { ar: 'الواجهة الرئيسية', fr: 'Accueil', en: 'Home screen' }[C.lang] || 'Home';
+    b.hidden = false;
+  }
   function show(main, sub, enabled, win) {
     $('main').textContent = main; $('sub').textContent = sub || '';
     btn.disabled = !enabled; btn.classList.toggle('win', !!win);
@@ -385,7 +413,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     });
     const me = list.find((d) => d.n === team);
     if (team && view && !me) { leave(); byHand = params.has('pick'); return; }
-    if (Dragon.player($('dragonBox'), view, joined ? team : 0, room, list)) { draft = null; renderSetup(); Fx.stop(); Extra.closeSheet(); return; }
+    if (Dragon.player($('dragonBox'), view, joined ? team : 0, room, list)) { homeButton(); draft = null; renderSetup(); Fx.stop(); Extra.closeSheet(); return; }
 
     if (!team && !byHand && view && profiles && playersReady && Net.connected && !joining) {
       const n = autoPick(list);
@@ -400,7 +428,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     $('edit').textContent = C.t('editTeam');
     $('edit').hidden = picking || !view || view.phase !== 'idle';
     // أول دخول للفريق، أو دخول هاتف جديد
-    if (!picking && joined && view && profiles && !draft && view.phase === 'idle' && !(profiles[team] && profiles[team].by === myId)) { if (restore()) render(); else openSetup(); return; }
+    if (!picking && joined && view && profiles && !(profiles[team] && profiles[team].by === myId) && restored !== room + '/' + team) { restored = room + '/' + team; restore(); }
+    if (!picking && joined && view && profiles && !draft && view.phase === 'idle' && !sure()) { openSetup(); return; }
     if (picking || (view && view.phase !== 'idle')) draft = null;
     if (renderSetup()) { $('buzz').hidden = true; $('opts').hidden = true; $('q').textContent = ''; $('edit').hidden = true; $('scores').hidden = true; $('wager').hidden = true; playFx(); return; }
     $('scores').hidden = false;
@@ -427,6 +456,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     $('q').dir = 'auto';
     $('q').dataset.mode = (view && view.mode) || '';
     playFx();
+    homeButton();
     if (view && view.phase === 'wager') Fx.stop();
     const betting = joined && !problem && Extra.playerWager($('wager'), view, team, room);
     if (!betting) $('wager').hidden = true;

@@ -4,7 +4,7 @@
   const L = Math.max(0, ['ar', 'fr', 'en'].indexOf(C.lang));
   const tr = (a) => a[L];
   const D = {
-    title: ['متعدد الألعاب', 'Jeux à deux', 'Two-player games'],
+    title: ['متعدد الألعاب', 'Multijoueur', 'Party games'],
     sub: ['لاعبان، هاتف واحد، وجهاً لوجه', 'Deux joueurs, un téléphone, face à face', 'Two players, one phone, face to face'],
     cup: ['الكأس', 'La coupe', 'The cup'],
     cupSub: ['ألعاب عشوائية، وأول من يفوز بثلاث يتوّج', 'Jeux au hasard, le premier à 3 victoires gagne', 'Random games, first to 3 wins'],
@@ -13,6 +13,7 @@
     win: ['فزت!', 'Gagné !', 'You win!'], lose: ['خسرت', 'Perdu', 'You lose'], draw: ['تعادل', 'Égalité', 'Draw'], champ: ['بطل الكأس!', 'Champion !', 'Champion!'],
     first: ['أول من يصل إلى', 'Le premier à', 'First to'],
     pick: ['اختر لعبة', 'Choisis un jeu', 'Pick a game'], choose: ['اختر شخصيتك', 'Choisis ton personnage', 'Pick your character'],
+    ai: ['الذكاء', 'IA', 'AI'], level: ['الصعوبة', 'Difficulté', 'Difficulty'], d0: ['سهل', 'Facile', 'Easy'], d1: ['متوسط', 'Moyen', 'Medium'], d2: ['صعب', 'Difficile', 'Hard'], off: ['لا يلعب', 'Absent', 'Off'], human: ['إنسان', 'Humain', 'Human'], pl3: ['اللاعب 3', 'Joueur 3', 'Player 3'], pl4: ['اللاعب 4', 'Joueur 4', 'Player 4'], sec: ['ثانية', 'secondes', 'seconds'], winner: ['الفائز:', 'Gagnant :', 'Winner:'],
     pl1: ['اللاعب 1', 'Joueur 1', 'Player 1'], pl2: ['اللاعب 2', 'Joueur 2', 'Player 2'], animals: ['حيوانات', 'Animaux', 'Animals'], men: ['رجال', 'Hommes', 'Men'], edit: ['تعديل', 'Modifier', 'Edit'], women: ['نساء', 'Femmes', 'Women'], pull: ['اسحب!', 'Tire !', 'Pull!'], draw2: ['من يبدأ؟', 'Qui commence ?', 'Who starts?'], youStart: ['أنت تبدأ!', 'Tu commences !', 'You start!'], theyStart: ['خصمك يبدأ', 'L’autre commence', 'They start'],
     turn: ['دورك', 'À toi', 'Your turn'], other: ['دور خصمك', 'À l’adversaire', 'Opponent’s turn'],
     wait: ['انتظر…', 'Attends…', 'Wait…'], tap: ['اضغط!', 'Tape !', 'Tap!'], early: ['ضغطت مبكراً', 'Trop tôt', 'Too early'], match: ['متطابقان!', 'Pareil !', 'Match!']
@@ -40,8 +41,16 @@
   const SFX = { tap: () => beep(520, .05), good: () => { beep(660, .1); beep(990, .16, 'triangle', .09); }, bad: () => beep(150, .25, 'sawtooth'), go: () => beep(880, .2, 'square'), hit: () => beep(330, .05, 'square'), win: () => [523, 659, 784, 1046].forEach((f, i) => beep(f, .2, 'triangle', i * .12)) };
 
   // ---------- شخصيات اللاعبين ----------
-  let looks = [Fx.clean({ a: 'fox' }, 1), Fx.clean({ a: 'panda' }, 2)];
-  try { const v = JSON.parse(localStorage.getItem('games_av')); if (Array.isArray(v)) looks = [Fx.clean(v[0], 1), Fx.clean(v[1], 2)]; } catch (e) {}
+  const DEF_AV = ['fox', 'panda', 'frog', 'owl'];
+  let looks = DEF_AV.map((a, i) => Fx.clean({ a }, i + 1));
+  try { const v = JSON.parse(localStorage.getItem('games_av')); if (Array.isArray(v)) looks = looks.map((d, i) => (v[i] ? Fx.clean(v[i], i + 1) : d)); } catch (e) {}
+  // من يلعب في كل خانة: إنسان أو ذكاء اصطناعي أو لا أحد
+  let slots = ['h', 'ai', 'off', 'off'], diff = 1;
+  try { const v = JSON.parse(localStorage.getItem('games_slots')); if (Array.isArray(v) && v.length === 4) slots = v.map((x) => (['h', 'ai', 'off'].includes(x) ? x : 'off')); } catch (e) {}
+  try { const v = localStorage.getItem('games_diff'); if (v !== null) diff = Math.max(0, Math.min(2, +v)); } catch (e) {}
+  // الخانة الأولى تلعب دائماً، ولا مباراة بأقل من اثنين
+  const playing = () => { const v = slots.slice(); if (v[0] === 'off') v[0] = 'h'; if (v.filter((x) => x !== 'off').length < 2) v[1] = 'ai'; return v; };
+  const isBot = (i) => i === 1 && slots[1] === 'ai';
   // الوجه فقط: نقص الرسم على الرأس
   const crop = (svg) => svg.replace(/viewBox="[^"]*"/, 'viewBox="14 -2 172 172"').replace(/ (width|height)="[^"]*"/g, '');
   const headSvg = (av, mood) => crop(Fx.svg(av, mood || 'idle', 200, 1));
@@ -91,7 +100,7 @@
     g.finish = (who) => { if (g.over) return; g.over = true; g.later(() => result(who), 700); };
     g.setScore = (a, b) => { g.score = [a, b]; paintScore(); };
     g.mute = () => muted;
-    intro(g);
+    if (game.party) introParty(g); else intro(g);
   }
   function quit() { stop(); cup = null; $('play').hidden = true; $('menu').hidden = false; }
 
@@ -131,7 +140,9 @@
   // لوحة فوق الساحة: نسختان متقابلتان حتى يقرأها اللاعبان
   function veil(build) {
     const v = el('div', 'veil'); v.dir = L === 0 ? 'rtl' : 'ltr';
-    [1, 0].forEach((who) => { const z = el('div', 'zone p' + (who + 1)); build(z, who); v.append(z); });
+    const solo = G && (G.def.party || isBot(1));
+    if (solo) v.classList.add('solo');
+    (solo ? [0] : [1, 0]).forEach((who) => { const z = el('div', 'zone p' + (who + 1)); build(z, who); v.append(z); });
     arena.append(v);
     return v;
   }
@@ -210,13 +221,13 @@
     const v = veil((z, me) => z.append(face(me, 'idle', 'big2 mine'), el('h2', 'count', roll ? t('draw2') : '3'), face(1 - me, 'idle', 'big2 theirs')));
     v.classList.add('open', roll ? 'roll' : 'cd');
     const titles = v.querySelectorAll('.count');
-    const say = (fn) => titles.forEach((n, k) => { n.textContent = fn(k === 0 ? 1 : 0); n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick'); });
+    const say = (fn) => titles.forEach((n, k) => { n.textContent = fn(titles.length === 1 || k ? 0 : 1); n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick'); });
     const done = () => { v.remove(); SFX.go(); go(); };
     if (roll) {
       let n = 0; const steps = 12 + (g.first + 12) % 2;
       (function spin() {
         const lit = n % 2;
-        v.querySelectorAll('.zone').forEach((z, k) => z.classList.toggle('lit', (k === 0 ? 1 : 0) === lit));
+        v.querySelectorAll('.zone').forEach((z, k) => z.classList.toggle('lit', (k === 0 ? 1 : 0) === lit || isBot(1)));
         SFX.tap();
         if (n++ < steps) return g.later(spin, 70 + n * n * 1.6);
         v.querySelectorAll('.zone').forEach((z, k) => z.classList.toggle('lit', (k === 0 ? 1 : 0) === g.first));
@@ -259,16 +270,85 @@
         el('h2', '', who < 0 ? t('draw') : mine ? (champ ? t('champ') : t('win')) : t('lose')),
         el('p', '', cup ? t('cup') + ': ' + cup.wins[me] + ' – ' + cup.wins[1 - me] : g.score[me] + ' – ' + g.score[1 - me]));
       if (cup && !champ) z.append(button(t('next'), 'go', nextCup));
-      else z.append(button(t('again'), 'go', () => { if (champ) { cup = { wins: [0, 0] }; nextCup(); } else open(g.def); }));
+      else z.append(button(t('again'), 'go', () => { if (champ) { cup = newCup(); nextCup(); } else open(g.def); }));
       z.append(button(t('back'), '', quit));
     });
   }
   function nextCup() {
+    const four = playing().filter((x) => x !== 'off').length > 2;
+    const list = GAMES.filter((d) => (four ? d.party : d.id !== 'chess'));
     let d;
-    do d = GAMES[rnd(GAMES.length)]; while (d.id === cup.last || d.id === 'chess');
+    do d = list[rnd(list.length)]; while (d.id === cup.last);
     cup.last = d.id;
     open(d);
   }
+
+  // ---------- ألعاب الساحة: من لاعبين إلى أربعة ----------
+  function introParty(g) {
+    arena.textContent = '';
+    const d = g.def, now = playing();
+    const v = veil((z) => {
+      const who = el('div', 'who');
+      now.forEach((x, i) => { if (x === 'off') return; const b = el('div', 's' + i); b.append(art(headSvg(looks[i]), 'face'), el('small', '', x === 'ai' ? t('ai') : t('pl' + (i + 1)))); who.append(b); });
+      z.append(art(d.cover(), 'cover', 'div'), el('h2', '', tr(d.name)), el('p', '', tr(d.help)),
+        el('p', 'goal', d.def.timed ? d.def.timed + ' ' + t('sec') : t('first') + ' ' + d.goal), who);
+      if (now.includes('ai')) z.append(el('p', '', t('level') + ': ' + t('d' + diff)));
+      const repaint = (sel) => arena.querySelectorAll(sel).forEach((n) => n.paint());
+      choices(g, z, 0);
+      if (d.cars) now.forEach((x, i) => {
+        if (x !== 'h' || !i) return;
+        const car = () => Math.max(0, load('games_car' + i, i)) % d.cars.length;
+        z.append(chooser('car c' + i, ['سيارة اللاعب ' + (i + 1), 'Voiture ' + (i + 1), 'Car ' + (i + 1)], car, () => d.cars.map((n, k) => ({ v: k, label: tr(n), img: carThumb(k, i) })), (v2) => { save('games_car' + i, v2); repaint('.opt.car.c' + i); }));
+      });
+      z.append(button(t('ready'), 'go', () => { v.remove(); SFX.tap(); C.awake(); countParty(g); }), button(t('back'), '', quit));
+    });
+    v.classList.add('many');
+  }
+  function countParty(g) {
+    const d = g.def;
+    g.map = pickMap(d);
+    const v = veil((z) => z.append(el('h2', 'count', '3'), el('p', '', tr(d.help))));
+    v.classList.add('open', 'cd');
+    let n = 3; SFX.tap();
+    const num = v.querySelector('.count');
+    (function tick() {
+      g.later(() => {
+        if (--n) { num.textContent = n; SFX.tap(); return tick(); }
+        v.remove(); SFX.go(); playParty(g);
+      }, 600);
+    })();
+  }
+  function playParty(g) {
+    arena.textContent = '';
+    const bar = el('div', 'bar'), score = el('div', 'score');
+    const exit = art(Art.icon.x, 'round', 'button'), pause = art(Art.icon.pause, 'round', 'button');
+    exit.type = pause.type = 'button'; exit.setAttribute('aria-label', 'exit'); pause.setAttribute('aria-label', 'pause');
+    exit.addEventListener('click', quit); pause.addEventListener('click', pauseMenu);
+    bar.append(exit, score, pause);
+    g.def.start(g, { arena, bar, slots: playing(), looks, diff, finish: (who, list) => { if (g.over) return; g.over = true; g.later(() => ranking(who, list), 900); } });
+  }
+  const nameOf = (i, x) => (x === 'ai' ? t('ai') + ' ' + i : t('pl' + (i + 1)));
+  function ranking(who, list) {
+    const g = G, now = playing();
+    SFX.win();
+    if (cup) cup.wins[who]++;
+    const champ = cup && cup.wins[who] >= 3;
+    veil((z) => {
+      if (champ) z.append(art(Art.trophy(), 'cupico'));
+      z.append(el('h2', '', (champ ? t('champ') : t('winner')) + ' ' + nameOf(who, now[who])));
+      const ul = el('div', 'rank');
+      list.slice().sort((a, b) => (b.id === who) - (a.id === who) || b.n - a.n).forEach((q, k) => {
+        const row = el('div', 's' + q.id);
+        row.append(el('b', '', k + 1), art(headSvg(looks[q.id]), 'face'), el('span', '', nameOf(q.id, now[q.id])), el('strong', '', cup ? cup.wins[q.id] + ' / 3' : q.n));
+        ul.append(row);
+      });
+      z.append(ul);
+      if (cup && !champ) z.append(button(t('next'), 'go', nextCup));
+      else z.append(button(t('again'), 'go', () => { if (champ) { cup = newCup(); nextCup(); } else open(g.def); }));
+      z.append(button(t('back'), '', quit));
+    });
+  }
+  const newCup = () => ({ wins: [0, 0, 0, 0] });
 
   // ---------- ألعاب المنطقتين ----------
   function pads(z) {
@@ -293,13 +373,15 @@
       });
     });
     reset();
+    if (isBot(1)) { lock(ui.z[1], true); botLoop(() => synth(P[1].b), [300, 190, 135]); }
   }
 
   // سؤال بثلاثة أجوبة لكل لاعب: الخطأ يقفلك حتى الجولة التالية
   function choiceGame(make) {
     return (g, ui) => {
       const P = [0, 1].map((i) => { const q = el('div', 'big'), o = el('div', 'opts'), m = el('div', 'msg'); ui.z[i].append(q, m, o); return { q, o, m }; });
-      let done = false, locked = [false, false];
+      let done = false, locked = [false, false], round = 0;
+      if (isBot(1)) lock(ui.z[1], true);
       function next() {
         const r = make(); done = false; locked = [false, false];
         P.forEach((p, i) => {
@@ -308,6 +390,7 @@
           shuffle(r.opts.slice()).forEach((opt) => {
             const b = opt.svg ? art(opt.svg, '', 'button') : el('button', '', opt.label); b.type = 'button';
             if (opt.bg) b.style.background = opt.bg;
+            if (opt.ok) b.dataset.ok = 1;
             press(b, () => {
               if (done || locked[i] || g.paused || g.over) return;
               if (opt.ok) { done = true; g.point(i, next); return; }
@@ -318,6 +401,13 @@
             p.o.append(b);
           });
         });
+        const mine = ++round;
+        if (isBot(1)) g.later(() => {
+          if (done || mine !== round) return;
+          const all = [...P[1].o.children], good = Math.random() < [.6, .8, .95][diff];
+          const b = all.find((x) => !!x.dataset.ok === good);
+          if (b) synth(b);
+        }, [4200, 2800, 1700][diff] * (.8 + Math.random() * .5));
       }
       next();
     };
@@ -334,7 +424,7 @@
   // ---------- ألعاب اللوحة ----------
   function turns(ui) {
     const m = [0, 1].map((i) => { const n = el('div', 'msg'); ui.z[i].append(face(i, 'idle'), n); return n; });
-    return (who) => m.forEach((n, i) => { n.textContent = i === who ? t('turn') : t('other'); ui.z[i].classList.toggle('turn', i === who); });
+    return (who) => { if (isBot(1)) { const mid = arena.querySelector('.mid'); if (mid) lock(mid, who === 1); } m.forEach((n, i) => { n.textContent = i === who ? t('turn') : t('other'); ui.z[i].classList.toggle('turn', i === who); }); };
   }
   const fit = (mid, ratio) => Math.floor(Math.min(mid.clientWidth - 20, (mid.clientHeight - 16) * ratio));
 
@@ -361,6 +451,14 @@
       cells.forEach((c) => { c.textContent = ''; c.className = 'cell'; });
     }
     next();
+    if (isBot(1)) botLoop(() => {
+      if (busy || who !== 1) return;
+      const free = b.map((v, k) => (v === null ? k : -1)).filter((k) => k >= 0);
+      const ends = (p) => free.find((k) => LINES.some((l) => l.includes(k) && l.every((j) => j === k || b[j] === p)));
+      let k;
+      if (Math.random() < [.3, .75, 1][diff]) k = ends(1) ?? ends(0) ?? (free.includes(4) ? 4 : undefined);
+      synth(cells[k ?? free[rnd(free.length)]]);
+    }, [900, 750, 600]);
   }
 
   function four(g, ui) {
@@ -400,6 +498,21 @@
     }
     function next() { b = Array(W * H).fill(null); busy = false; who = start; start = 1 - start; say(who); cells.forEach((c) => { c.className = 'cell'; }); }
     next();
+    if (isBot(1)) botLoop(() => {
+      if (busy || who !== 1) return;
+      const low = (x) => { let y = H - 1; while (y >= 0 && b[y * W + x] !== null) y--; return y; };
+      const open = [...Array(W).keys()].filter((x) => low(x) >= 0);
+      const wins = (x, p) => { const k = low(x) * W + x, keep = who; b[k] = p; who = p; const r = !!line(k); who = keep; b[k] = null; return r; };
+      // لا يضع قرصاً يمنح الخصم الفوز فوقه
+      const safe = (x) => { const y = low(x); if (y < 1) return true; const k = y * W + x; b[k] = 1; const bad = wins(x, 0); b[k] = null; return !bad; };
+      let x;
+      if (Math.random() < [.4, .85, 1][diff]) x = open.find((v) => wins(v, 1)) ?? open.find((v) => wins(v, 0));
+      if (x === undefined) {
+        const good = diff ? open.filter(safe) : open, pool = good.length ? good : open;
+        x = diff === 2 ? pool.slice().sort((p, q) => Math.abs(p - 3) - Math.abs(q - 3))[rnd(Math.min(2, pool.length))] : pool[rnd(pool.length)];
+      }
+      synth(cells[x]);
+    }, [1000, 850, 700]);
   }
 
   function memory(g, ui) {
@@ -408,7 +521,7 @@
     ui.mid.append(grid);
     const deck = shuffle(['lion', 'panda', 'fox', 'frog', 'octopus', 'owl', 'pig', 'koala', 'whale', 'chick'].flatMap((x) => [x, x]));
     let who = g.first, open = [], busy = false, left = 10;
-    const pairs = [0, 0];
+    const pairs = [0, 0], seen = new Map();
     say(who);
     deck.forEach((card) => {
       const c = art(Art.cardback, 'cell', 'button'); c.type = 'button'; grid.append(c);
@@ -426,7 +539,16 @@
           }, 350);
         } else g.later(() => { a.c.innerHTML = b.c.innerHTML = Art.cardback; who = 1 - who; say(who); open = []; busy = false; }, 900);
       });
+      c.addEventListener('pointerdown', () => { if (c.dataset.done === undefined && Math.random() < [.25, .55, .9][diff]) seen.set(c, card); });
     });
+    if (isBot(1)) botLoop(() => {
+      if (busy || who !== 1) return;
+      const free = [...grid.children].filter((c) => !c.dataset.done && !open.some((o) => o.c === c));
+      let pick;
+      if (open.length) pick = free.find((c) => seen.get(c) === open[0].card);
+      else pick = free.find((c) => seen.has(c) && free.some((d) => d !== c && seen.get(d) === seen.get(c)));
+      synth(pick || free.filter((c) => !seen.has(c))[0] || free[rnd(free.length)]);
+    }, [900, 800, 700]);
   }
 
   function boxes(g, ui) {
@@ -440,7 +562,7 @@
     const put = (node, x, y, w, h) => { Object.assign(node.style, { left: x + 'px', top: y + 'px' }); if (w) { node.style.width = w + 'px'; node.style.height = h + 'px'; } board.append(node); };
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const e = el('em'); put(e, at(x) + 5, at(y) + 5, gap - 10, gap - 10); sq.push({ e, k: ['h' + x + ',' + y, 'h' + x + ',' + (y + 1), 'v' + x + ',' + y, 'v' + (x + 1) + ',' + y], done: false }); }
     function edge(key, cls, x, y, w, h) {
-      const b = el('button', cls); b.type = 'button'; put(b, x, y, w, h);
+      const b = el('button', cls); b.type = 'button'; b.dataset.k = key; put(b, x, y, w, h);
       press(b, () => {
         if (edges[key] || g.paused || g.over) return;
         edges[key] = true; b.classList.add(who ? 'b' : 'a'); SFX.hit();
@@ -456,11 +578,23 @@
     for (let y = 0; y < N; y++) for (let x = 0; x <= N; x++) edge('v' + x + ',' + y, 'v', at(x) - 18, at(y), 36, gap);
     for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) put(el('span'), at(x), at(y));
     say(who);
+    if (isBot(1)) botLoop(() => {
+      if (who !== 1) return;
+      const all = [...board.querySelectorAll('button')];
+      const free = all.filter((b) => !edges[b.dataset.k]);
+      const sides = (s) => s.k.filter((k) => edges[k]).length;
+      const around = (b) => sq.filter((s) => !s.done && s.k.includes(b.dataset.k));
+      let pick;
+      if (Math.random() < [.5, .9, 1][diff]) pick = free.find((b) => around(b).some((s) => sides(s) === 3));
+      if (!pick) { const safe = diff ? free.filter((b) => around(b).every((s) => sides(s) < 2)) : []; const pool = safe.length ? safe : free; pick = pool[rnd(pool.length)]; }
+      if (pick) synth(pick);
+    }, [800, 700, 600]);
   }
 
   // ---------- ألعاب الساحة (رسم) ----------
   // pads: شريط لزر كل لاعب فوق الملعب وتحته حتى لا يغطي شيء اللعب
   function field(g, pads) {
+    // المضرب الآلي يتبع الكرة بسرعة محدودة حسب الصعوبة
     arena.querySelectorAll('.zone').forEach((z) => z.remove());
     const bar = arena.querySelector('.bar'), top = el('div', 'mid'), cv = el('canvas');
     top.append(cv);
@@ -470,14 +604,21 @@
     cv.width = W * d; cv.height = H * d;
     const c = cv.getContext('2d'); c.scale(d, d);
     // كل إصبع يتحكم بمضرب النصف الذي بدأ فيه
-    const fingers = new Map(), target = [null, null];
+    const fingers = new Map(), target = [null, null], taps = [null, null];
     const xy = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-    cv.addEventListener('pointerdown', (e) => { const p = xy(e), who = p.y > H / 2 ? 0 : 1; fingers.set(e.pointerId, who); target[who] = p; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
-    cv.addEventListener('pointermove', (e) => { const who = fingers.get(e.pointerId); if (who != null) target[who] = xy(e); });
+    cv.addEventListener('pointerdown', (e) => { const p = xy(e), who = p.y > H / 2 ? 0 : 1; if (isBot(who)) return; if (taps[who]) taps[who](); fingers.set(e.pointerId, who); target[who] = p; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+    cv.addEventListener('pointermove', (e) => { const who = fingers.get(e.pointerId); if (who != null && !isBot(who)) target[who] = xy(e); });
     ['pointerup', 'pointercancel'].forEach((n) => cv.addEventListener(n, (e) => fingers.delete(e.pointerId)));
-    return { c, W, H, target };
+    return { c, W, H, target, taps };
   }
   const col = (i) => (i ? '#ff4d5e' : '#2f9bff');
+  // حركة متكررة للذكاء الاصطناعي: تنتظر زمناً يناسب الصعوبة ثم تلعب
+  function botLoop(fn, times) {
+    const g = G;
+    (function tick() { g.later(() => { if (!g.over) fn(); if (!g.over) tick(); }, times[diff] * (.8 + Math.random() * .4)); })();
+  }
+  const synth = (node) => node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+  const lock = (node, on) => { node.style.pointerEvents = on ? 'none' : ''; };
   function sprite(i) {
     const im = new Image();
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(headSvg(looks[i]).replace('<svg ', '<svg width="200" height="200" '));
@@ -519,6 +660,10 @@
     }
     g.loop((dt) => {
       t += dt * .9;
+      if (isBot(1) && ball && dt) {
+        const goalX = ball.vy < 0 ? ball.x + Math.sin(t * 3) * W * [.16, .08, .02][diff] : W / 2, max = W * [.42, .7, 1.3][diff] * dt;
+        target[1] = { x: pad[1].x + Math.max(-max, Math.min(max, goalX - pad[1].x)), y: 40 };
+      }
       pad.forEach((p, i) => { if (target[i] && !g.paused) p.x = Math.max(pw / 2, Math.min(W - pw / 2, target[i].x)); });
       if (ball && dt) {
         if (ball.wait > 0) ball.wait -= dt;
@@ -619,6 +764,12 @@
     g.loop((dt) => {
       if (dt) {
         flashT -= dt;
+        if (isBot(1) && puck) {
+          const p = m[1], mine = puck.y < H / 2 + R, behind = puck.y > p.y;
+          const q = mine ? { x: puck.x + (behind ? 0 : (p.x < puck.x ? -1 : 1) * PR * 1.4), y: behind ? puck.y + (puck.y - p.y) : puck.y - PR * 2 } : { x: W / 2 + (puck.x - W / 2) * .6, y: H * .14 };
+          const dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1, max = Math.min(l, H * [.32, .55, .95][diff] * dt);
+          target[1] = { x: p.x + dx / l * max, y: p.y + dy / l * max };
+        }
         m.forEach((p, i) => {
           const q = target[i];
           if (!q) return;
@@ -695,20 +846,17 @@
   }
 
   // ---------- القائمة ----------
-  const H = { rnd, SFX, sprite, field: (g) => field(g, true), court, tr, el, art, face, press, shuffle, turns, fit, headSvg, icon: Art.icon, runners: () => [0, 1].map((i) => Gfx.runner(looks[i])), holdText: tr(['اضغط', 'APPUIE', 'PRESS']) };
-  const ACTION = window.ActionGames(H);
-  H.buttons = ACTION.buttons;
+  const H = { rnd, SFX, sprite, field, court, tr, el, art, face, press, shuffle, turns, fit, headSvg, icon: Art.icon, full: (i) => Fx.svg(looks[i], 'idle', 200, 1, 'down').replace(/ (width|height)="[^"]*"/g, ''), isBot, botLoop, level: () => diff };
   const X = window.ExtraGames(H);
-  const GAMES = [...ACTION,
+  const PARTY = window.PartyGames(H);
+  const GAMES = [...PARTY,
     { id: 'tug', goal: 3, layout: 'split', start: tug, name: ['شد الحبل', 'Tir à la corde', 'Tug of war'], help: ['اضغط بأسرع ما يمكن لتسحب العقدة نحوك.', 'Tape le plus vite possible pour tirer le nœud.', 'Tap as fast as you can to pull the knot to you.'] },
     X.chess,
     { id: 'math', goal: 5, layout: 'split', start: math, name: ['الحساب السريع', 'Calcul rapide', 'Quick math'], help: ['أول جواب صحيح يأخذ النقطة. الخطأ يقفلك.', 'La première bonne réponse marque. Une erreur te bloque.', 'First right answer scores. A mistake locks you out.'] },
     X.darts,
     X.moles,
-    X.basket,
     { id: 'hockey', goal: 5, layout: 'split', start: hockey, name: ['هوكي الطاولة', 'Air hockey', 'Air hockey'], help: ['حرّك مضربك بإصبعك وسجّل في مرمى خصمك.', 'Déplace ton palet et marque dans le but adverse.', 'Move your mallet and score in the other goal.'] },
     { id: 'pong', goal: 5, layout: 'split', start: pong, name: ['بينغ بونغ', 'Ping-pong', 'Ping pong'], help: ['حرّك مضربك يميناً ويساراً ولا تدع الكرة تمر.', 'Glisse ta raquette et ne laisse pas passer la balle.', 'Slide your paddle and don’t let the ball through.'] },
-    X.snake,
     { id: 'xo', turns: true, goal: 3, layout: 'strip', start: xo, name: ['إكس أو', 'Morpion', 'Tic-tac-toe'], help: ['ثلاث علامات على خط واحد.', 'Aligne trois symboles.', 'Line up three marks.'] },
     { id: 'four', turns: true, goal: 2, layout: 'strip', start: four, name: ['أربعة تصطف', 'Puissance 4', 'Four in a row'], help: ['أسقط أقراصك وصفّ أربعة.', 'Fais tomber tes jetons et alignes-en quatre.', 'Drop your discs and line up four.'] },
     { id: 'memory', turns: true, goal: 6, layout: 'strip', start: memory, name: ['الذاكرة', 'Mémoire', 'Memory'], help: ['اقلب بطاقتين. من يجد زوجاً يلعب مرة أخرى.', 'Retourne deux cartes. Une paire : tu rejoues.', 'Flip two cards. A pair lets you play again.'] },
@@ -736,13 +884,22 @@
   let editing = 0, kind = '';
   function versus() {
     const box = $('versus'); box.textContent = '';
-    [0, 1].forEach((i) => {
-      const b = el('button', 'prof ' + (i ? 'b' : 'a')); b.type = 'button'; b.dataset.p = i;
-      b.append(art(headSvg(looks[i], 'idle'), 'face'), el('b', '', t(i ? 'pl2' : 'pl1')), art(Art.icon.edit, 'pen', 'span'));
+    [0, 1, 2, 3].forEach((i) => {
+      const card = el('div', 'prof s' + i + (slots[i] === 'off' ? ' off' : ''));
+      const b = el('button', 'who'); b.type = 'button';
+      b.append(art(headSvg(looks[i]), 'face'), el('b', '', t('pl' + (i + 1))), art(Art.icon.edit, 'pen', 'span'));
       b.addEventListener('click', () => { editing = i; kind = looks[i].k || ''; grid(); sheet.hidden = false; SFX.tap(); });
-      box.append(b);
-      if (!i) box.append(el('span', 'vs', 'VS'));
+      const mode = el('button', 'mode', t(slots[i] === 'h' ? 'human' : slots[i] === 'ai' ? 'ai' : 'off')); mode.type = 'button';
+      mode.addEventListener('click', () => {
+        const order = i ? ['h', 'ai', 'off'] : ['h', 'ai'];
+        slots[i] = order[(order.indexOf(slots[i]) + 1) % order.length];
+        save('games_slots', JSON.stringify(slots)); versus(); SFX.tap();
+      });
+      card.append(b, mode); box.append(card);
     });
+    const lv = el('div', 'level'); lv.append(el('span', '', t('level')));
+    [0, 1, 2].forEach((k) => { const b = el('button', k === diff ? 'on' : '', t('d' + k)); b.type = 'button'; b.addEventListener('click', () => { diff = k; save('games_diff', k); versus(); SFX.tap(); }); lv.append(b); });
+    box.append(lv);
   }
   const wear = (av) => { looks[editing] = av; versus(); save('games_av', JSON.stringify(looks)); };
   // تعديل الشخصية قطعة قطعة
@@ -786,12 +943,12 @@
   versus();
   GAMES.forEach((d) => {
     const b = el('button'); b.type = 'button'; b.dataset.id = d.id;
-    b.append(art(Art.cover(d.id), '', 'i'), el('b', '', tr(d.name)));
+    b.append(art(d.party ? d.cover() : Art.cover(d.id), '', 'i'), el('b', '', tr(d.name)));
     b.style.setProperty('--n', $('list').children.length);
     b.addEventListener('click', () => { cup = null; open(d); });
     $('list').append(b);
   });
-  $('cup').addEventListener('click', () => { cup = { wins: [0, 0] }; nextCup(); });
+  $('cup').addEventListener('click', () => { cup = newCup(); nextCup(); });
   welcome();
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseMenu(); });
   document.addEventListener('contextmenu', (e) => e.preventDefault());

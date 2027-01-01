@@ -1,7 +1,7 @@
 /* الشطرنج، كرة السلة، السهام، صيد الفئران، الثعبان */
 window.ExtraGames = function (H) {
   'use strict';
-  const { rnd, SFX, sprite, field, tr, el, art, face, press, turns, fit } = H;
+  const { rnd, SFX, sprite, field, tr, el, art, face, press, turns, fit, isBot, botLoop, level } = H;
   const INK = '#2a1a3e', COL = ['#2f9bff', '#ff4d5e'], TAU = Math.PI * 2;
   const disc = (c, x, y, r, fill, lw) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.fillStyle = fill; c.fill(); if (lw !== 0) { c.lineWidth = lw || 3.5; c.strokeStyle = INK; c.stroke(); } };
   const avatar = (c, img, x, y, r, i) => {
@@ -164,58 +164,25 @@ window.ExtraGames = function (H) {
     }
     function note(text) { ui.z.forEach((z) => { const n = z.querySelector('.msg'); n.textContent = text; }); }
     say(s.turn); draw();
-  }
-
-  // ================= كرة السلة =================
-  // [العالم، السرعة، المدى، حجم السلة، تموج رأسي، ريح]
-  const HOOPS = [[12, 1, .3, 1, 0, 0], [0, 1.3, .3, 1, 0, 0], [3, 1, .3, 1, 0, 1], [6, 1.7, .34, 1, 0, 0], [2, 1, .34, .85, 0, 0], [9, 1, .3, 1, .09, 0], [1, .8, .36, .8, 0, 0], [4, 1.5, .22, .9, 0, 0],
-    [5, 1, .3, 1, .06, 1], [7, 2, .3, 1.1, 0, 0], [8, 1.2, .34, 1.15, .07, 0], [10, 1.4, .36, .9, 0, 0], [11, .9, .3, .9, .1, 1], [13, 1.6, .26, .95, .05, 0], [14, 1.9, .36, .85, 0, 0]];
-  function basket(g) {
-    const f = field(g), { c, W, H: Hh } = f, B = H.buttons(g, tr(['ارمِ', 'LANCE', 'SHOOT'])), faces = [sprite(0), sprite(1)];
-    const M = HOOPS[g.map || 0], bg = Gfx.ground(M[0], W, Hh);
-    const hoopR = W * .12 * M[3], R = W * .052, base = [Hh - 46, 46];
-    let t = 0, balls = [null, null], notes = [null, null];
-    const hoopX = () => W / 2 + Math.sin(t * 1.5 * M[1]) * W * M[2];
-    const wind = () => M[5] * Math.sin(t * .7) * W * .12;
-    const handX = (i) => W / 2 + Math.sin(t * (2.3) + i * Math.PI) * W * .34;
-    [0, 1].forEach((i) => B.onTap(i, () => { if (!balls[i]) { balls[i] = { x: handX(i), t: 0 }; SFX.hit(); } }));
-    g.loop((dt) => {
-      t += dt;
-      const hx = hoopX(), mid = Hh / 2 + Math.sin(t * 2.2) * Hh * M[4];
-      balls.forEach((b, i) => {
-        if (!b || !dt) return;
-        b.t += dt / .75;
-        if (b.t >= 1 && !b.done) {
-          b.done = true;
-          b.x += wind();
-          const ok = Math.abs(b.x - hx) < hoopR * .72;
-          notes[i] = { text: ok ? tr(['سلة!', 'Panier !', 'Score!']) : tr(['فاتتك', 'Raté', 'Miss']), ok, t: .9 };
-          if (ok) g.point(i); else SFX.bad();
+    if (isBot(1)) botLoop(() => {
+      if (s.turn !== 1 || choosing) return;
+      const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+      const all = [];
+      s.b.forEach((p, k) => { if (p && p.o === 1) Rules.legal(s, k).forEach((m) => all.push(m)); });
+      if (!all.length) return;
+      const scored = all.map((m) => {
+        const n = Rules.apply(s, m);
+        let v = (n.capture ? V[n.capture.t] * 10 : 0) + Math.random() * [30, 6, 1][level()];
+        if (level()) {
+          let worst = 0;
+          n.b.forEach((p, k) => { if (p && p.o === 0) Rules.legal(n, k).forEach((r) => { const q = n.b[r.to]; if (q && V[q.t] > worst) worst = V[q.t]; }); });
+          v -= worst * (level() === 2 ? 9 : 6);
+          if (Rules.inCheck(n.b, 0)) v += Rules.any(n) ? 3 : 1000;
         }
-        if (b.t >= 1.25) balls[i] = null;
-      });
-      c.drawImage(bg, 0, 0, W, Hh);
-      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.strokeRect(10, 10, W - 20, Hh - 20);
-      c.beginPath(); c.moveTo(10, Hh / 2); c.lineTo(W - 10, Hh / 2); c.stroke(); c.beginPath(); c.arc(W / 2, Hh / 2, W * .24, 0, TAU); c.stroke();
-      if (M[5]) says(c, W / 2, Hh / 2 - hoopR * 2.2, wind() > 0 ? '»»»' : '«««', 0, '#fff', 24);
-      // السلة المتحركة
-      disc(c, hx, mid, hoopR + 7, '#ff7a1a', 4); disc(c, hx, mid, hoopR - 3, '#fff8ea', 3);
-      c.save(); c.beginPath(); c.arc(hx, mid, hoopR - 4, 0, TAU); c.clip(); c.strokeStyle = 'rgba(42,26,62,.3)'; c.lineWidth = 2;
-      for (let k = -4; k <= 4; k++) { c.beginPath(); c.moveTo(hx + k * 16 - hoopR, mid - hoopR); c.lineTo(hx + k * 16 + hoopR, mid + hoopR); c.moveTo(hx + k * 16 + hoopR, mid - hoopR); c.lineTo(hx + k * 16 - hoopR, mid + hoopR); c.stroke(); }
-      c.restore();
-      [0, 1].forEach((i) => {
-        const x = handX(i), y = base[i];
-        avatar(c, faces[i], x, y, R * 1.55, i);
-        const b = balls[i];
-        let bx = x, by = y + (i ? R * 2.4 : -R * 2.4), br = R;
-        if (b) { const k = Math.min(1, b.t); bx = b.x + (b.done ? 0 : wind() * k); by = (y + (i ? R * 2.4 : -R * 2.4)) * (1 - k) + mid * k; br = R * (1 + Math.sin(k * Math.PI) * .9); if (b.t > 1) br = R * (1 - (b.t - 1) * 2.4); }
-        else { c.setLineDash([3, 12]); c.strokeStyle = COL[i]; c.lineWidth = 4; c.beginPath(); c.moveTo(x, by); c.lineTo(x, i ? mid - hoopR - 14 : mid + hoopR + 14); c.stroke(); c.setLineDash([]); }
-        disc(c, bx, by, br, '#ff8a2a'); disc(c, bx - br * .35, by - br * .4, br * .22, 'rgba(255,255,255,.45)', 0);
-        c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(bx - br, by); c.lineTo(bx + br, by); c.moveTo(bx, by - br); c.lineTo(bx, by + br); c.stroke();
-        const n = notes[i];
-        if (n) { n.t -= dt; says(c, W / 2, i ? Hh * .27 : Hh * .73, n.text, i, n.ok ? '#ffd23f' : '#fff', 38); if (n.t <= 0) notes[i] = null; }
-      });
-    });
+        return { m, v };
+      }).sort((a, b) => b.v - a.v);
+      play(scored[0].m);
+    }, [900, 800, 700]);
   }
 
   // ================= السهام =================
@@ -223,15 +190,15 @@ window.ExtraGames = function (H) {
   const BOARDS = [[9, 2.1, 3.4, 1, 0], [12, 1.8, 3, 1, 0], [0, 2.6, 3.9, 1, 0], [6, 3, 2.2, 1, 0], [2, 1.6, 4.4, .9, 0], [3, 2.1, 3.4, 1, .1], [8, 2.4, 2.4, 1.1, 0], [1, 3.4, 3.4, 1, 0],
     [7, 2.1, 3.4, .85, 0], [5, 1.5, 2.6, .85, .14], [10, 2.8, 4.6, 1.05, 0], [11, 2, 3, 1, .18], [13, 3.2, 2.7, .95, 0], [14, 2.5, 3.6, .9, .1], [4, 3.6, 4.2, 1, 0]];
   function darts(g) {
-    const f = field(g), { c, W, H: Hh } = f, B = H.buttons(g, tr(['ارمِ', 'LANCE', 'THROW'])), faces = [sprite(0), sprite(1)];
+    const f = field(g), { c, W, H: Hh } = f, faces = [sprite(0), sprite(1)];
     const M = BOARDS[g.map || 0], bg = Gfx.ground(M[0], W, Hh);
     const R = Math.min(W * .34, Hh * .2) * M[3], cy = [Hh * .75, Hh * .25];
     const score = [0, 0], stuck = [[], []], cool = [0, 0], notes = [null, null];
     let t = rnd(10);
     const bx = () => W / 2 + Math.sin(t * 1.1) * W * M[4];
     const aim = (i) => ({ x: bx() + Math.sin(t * M[1] + i * 2) * R * .85, y: cy[i] + Math.sin(t * M[2] + i) * R * .85 });
-    [0, 1].forEach((i) => B.onTap(i, () => {
-      if (cool[i] > 0 || g.over) return;
+    const throwIt = [0, 1].map((i) => () => {
+      if (cool[i] > 0 || g.over || g.paused) return;
       const p = aim(i), d = Math.hypot(p.x - bx(), p.y - cy[i]) / R;
       const pts = d < .14 ? 5 : d < .38 ? 3 : d < .66 ? 2 : d <= 1 ? 1 : 0;
       cool[i] = .7; stuck[i].push({ x: p.x - bx(), y: p.y }); if (stuck[i].length > 4) stuck[i].shift();
@@ -239,7 +206,14 @@ window.ExtraGames = function (H) {
       notes[i] = { text: pts ? '+' + pts : tr(['خارج', 'Raté', 'Miss']), t: .8 };
       if (pts) SFX.good(); else SFX.bad();
       if (score[i] >= 21) g.finish(i);
-    }));
+    });
+    throwIt.forEach((fn, i) => { if (!isBot(i)) f.taps[i] = fn; });
+    if (isBot(1)) botLoop(() => {
+      // يرمي حين يقترب مؤشره من الوسط بقدر مهارته
+      const need = [.95, .6, .34][level()];
+      const wait = () => { const p = aim(1); if (g.over) return; if (Math.hypot(p.x - bx(), p.y - cy[1]) / R < need) throwIt[1](); else g.later(wait, 40); };
+      wait();
+    }, [2200, 1600, 1100]);
     g.loop((dt) => {
       t += dt;
       c.drawImage(bg, 0, 0, W, Hh);
@@ -298,96 +272,21 @@ window.ExtraGames = function (H) {
       g.later(spawn, 420 + rnd(330));
     }
     spawn();
-  }
-
-  // ================= الثعبان =================
-  // [العالم، عوائق الثعبان: دالة تعطي خانات النصف، ثم تُعكس]
-  const row = (x0, x1, y) => Array.from({ length: Math.max(0, x1 - x0 + 1) }, (_, k) => [x0 + k, y]);
-  const col = (x, y0, y1) => Array.from({ length: Math.max(0, y1 - y0 + 1) }, (_, k) => [x, y0 + k]);
-  const MAZES = [
-    [0, () => []], [5, (w, h) => row(3, 6, h >> 1)], [1, (w, h) => col(w >> 1, (h >> 1) - 3, (h >> 1) + 3)], [2, (w, h) => [[3, 6], [4, 6], [3, 7], [w - 4, 6], [w - 5, 6], [w - 4, 7]]],
-    [4, (w, h) => [...row(0, 4, h >> 1), ...row(w - 5, w - 1, h >> 1)]], [6, (w, h) => [...row(4, w - 5, (h >> 1) - 4)]], [7, (w, h) => [[w >> 1, h >> 1], [(w >> 1) - 1, h >> 1], [w >> 1, (h >> 1) - 1], [2, 5], [w - 3, 5]]], [8, (w, h) => [...col(3, (h >> 1) - 4, (h >> 1) - 1)]],
-    [9, (w, h) => [2, 5, 8, 11, 14].flatMap((x) => [[x, h >> 1], [x, (h >> 1) - 5]])], [3, (w, h) => row(0, 7, (h >> 1) - 2)], [11, (w, h) => [...col(w >> 1, 1, 4), ...row(1, 4, h >> 1)]], [10, (w, h) => [...row(4, 7, (h >> 1) - 3), ...col(4, (h >> 1) - 2, h >> 1)]],
-    [12, (w, h) => [...col(1, 4, 8), ...col(w - 2, 4, 8)]], [13, (w, h) => Array.from({ length: 6 }, (_, k) => [3 + k, (h >> 1) - 3 + k])], [14, (w, h) => [...row(5, w - 6, h >> 1), ...col(w >> 1, (h >> 1) - 3, h >> 1)]]
-  ];
-  function snake(g, ui) {
-    const P = [0, 1].map((i) => {
-      const box = el('div', 'turnbtns'), a = art(H.icon.left, '', 'button'), b = art(H.icon.right, '', 'button'); a.type = b.type = 'button';
-      box.append(a, b); ui.z[i].append(box); return [a, b];
-    });
-    const cv = el('canvas'); ui.mid.append(cv);
-    const W = ui.mid.clientWidth, Hh = ui.mid.clientHeight, S = Math.floor(W / 17), nx = Math.floor(W / S), ny = Math.floor(Hh / S);
-    const d_ = Math.min(2, window.devicePixelRatio || 1), ox = (W - nx * S) / 2, oy = (Hh - ny * S) / 2;
-    cv.width = W * d_; cv.height = Hh * d_;
-    const c = cv.getContext('2d'); c.scale(d_, d_);
-    const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-    let snakes, food, acc, wait, alive, eaten;
-    const M = MAZES[g.map || 0], TA = Gfx.themes[M[0]], bg = Gfx.ground(M[0], W, Hh, true);
-    // العوائق متناظرة، ويُترك الطريق أمام نقطتي الانطلاق خالياً
-    const starts = [[Math.floor(nx / 3), ny - 5], [Math.floor(nx * 2 / 3), 4]];
-    const free = (x, y) => Math.abs(x - starts[0][0]) <= 1 && y > starts[0][1] - 9 || Math.abs(x - starts[1][0]) <= 1 && y < starts[1][1] + 9;
-    const rocks = [], seen = new Set();
-    M[1](nx, ny).forEach(([x, y]) => [[x, y], [nx - 1 - x, ny - 1 - y]].forEach(([a, b]) => { if (a >= 0 && b >= 0 && a < nx && b < ny && !free(a, b) && !seen.has(a + ',' + b)) { seen.add(a + ',' + b); rocks.push({ x: a, y: b }); } }));
-    const taken = (x, y) => seen.has(x + ',' + y) || snakes.some((s) => s.body.some((p) => p.x === x && p.y === y)) || food.some((p) => p.x === x && p.y === y);
-    function drop() { for (let k = 0; k < 200; k++) { const x = rnd(nx), y = 2 + rnd(ny - 4); if (!taken(x, y)) return food.push({ x, y }); } }
-    function round() {
-      alive = true; acc = 0; wait = 1.1; eaten = [0, 0]; food = [];
-      const make = (x, y, d) => ({ d, turn: 0, grow: 0, body: [0, 1, 2].map((n) => ({ x, y: y - DIR[d][1] * n })) });
-      snakes = [make(Math.floor(nx / 3), ny - 5, 0), make(Math.floor(nx * 2 / 3), 4, 2)];
-      drop(); drop(); drop();
+    if (isBot(1)) {
+      ui.z[1].style.pointerEvents = 'none';
+      botLoop(() => {
+        const up = holes[1].filter((h) => h.b.dataset.k && (h.b.dataset.k !== 'bomb' || Math.random() < [.3, .12, .02][level()]));
+        if (up.length) up[rnd(up.length)].b.dispatchEvent(new PointerEvent('pointerdown', { cancelable: true }));
+      }, [1000, 720, 500]);
     }
-    P.forEach((btn, i) => btn.forEach((n, k) => press(n, () => { if (!g.paused) snakes[i].turn = k ? 1 : -1; })));
-    function step() {
-      const next = snakes.map((s) => { s.d = (s.d + s.turn + 4) % 4; s.turn = 0; return { x: s.body[0].x + DIR[s.d][0], y: s.body[0].y + DIR[s.d][1] }; });
-      const clash = next[0].x === next[1].x && next[0].y === next[1].y;
-      const dead = next.map((p) => clash || seen.has(p.x + ',' + p.y) || p.x < 0 || p.y < 0 || p.x >= nx || p.y >= ny || snakes.some((s) => s.body.some((q, n) => q.x === p.x && q.y === p.y && (n < s.body.length - 1 || s.grow > 0))));
-      if (dead[0] || dead[1]) {
-        alive = false; SFX.bad();
-        if (dead[0] && dead[1]) g.later(round, 1000); else g.point(dead[0] ? 1 : 0, round);
-        return;
-      }
-      snakes.forEach((s, i) => {
-        s.body.unshift(next[i]);
-        const k = food.findIndex((f) => f.x === next[i].x && f.y === next[i].y);
-        if (k >= 0) { food.splice(k, 1); s.grow += 2; eaten[i]++; SFX.tap(); drop(); }
-        if (s.grow > 0) s.grow--; else s.body.pop();
-      });
-      // خمس تفاحات تكفي للفوز بالجولة
-      const who = eaten.findIndex((n) => n >= 5);
-      if (who >= 0) { alive = false; g.point(who, round); }
-    }
-    const at = (p) => [ox + p.x * S + S / 2, oy + p.y * S + S / 2];
-    g.loop((dt) => {
-      if (alive && dt) {
-        if (wait > 0) wait -= dt;
-        else { acc += dt; if (acc >= .15) { acc = 0; step(); } }
-      }
-      c.drawImage(bg, 0, 0, W, Hh);
-      c.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if ((x + y) % 2) c.fillRect(ox + x * S, oy + y * S, S, S);
-      rocks.forEach((r) => Gfx.block(c, ox + r.x * S + 1, oy + r.y * S, S - 2, S, TA.wall, 5));
-      c.strokeStyle = INK; c.lineWidth = 3.5; c.strokeRect(ox + 1, oy + 1, nx * S - 2, ny * S - 2);
-      food.forEach((f) => { const [x, y] = at(f); disc(c, x, y + 2, S * .38, '#ff5263', 3); disc(c, x - S * .1, y - S * .08, S * .09, '#fff', 0); c.fillStyle = '#2f9a4a'; c.beginPath(); c.ellipse(x + 4, y - S * .4, 6, 3, -.6, 0, TAU); c.fill(); });
-      snakes.forEach((s, i) => {
-        const line = (w, color) => { c.strokeStyle = color; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); s.body.forEach((p, n) => { const [x, y] = at(p); n ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); };
-        line(S * .9, INK); line(S * .9 - 7, COL[i]);
-        s.body.forEach((p, n) => { if (n && n % 2 === 0) { const [x, y] = at(p); disc(c, x, y, S * .13, 'rgba(255,255,255,.55)', 0); } });
-        const [x, y] = at(s.body[0]), dx = DIR[s.d][0], dy = DIR[s.d][1];
-        disc(c, x, y, S * .55, COL[i]);
-        [-1, 1].forEach((k) => { const ex = x + dx * S * .14 - dy * k * S * .24, ey = y + dy * S * .14 + dx * k * S * .24; disc(c, ex, ey, S * .18, '#fff', 2); disc(c, ex + dx * 2, ey + dy * 2, S * .09, INK, 0); });
-        says(c, i ? 42 : W - 42, i ? 22 : Hh - 22, eaten[i] + ' / 5', i, '#fff', 18);
-      });
-    });
-    round();
   }
 
   const G = (id, goal, start, layout, name, help, extra) => Object.assign({ id, goal, start, layout, name, help }, extra);
   const X_ = {
     chess: G('chess', 1, chess, 'strip', ['الشطرنج', 'Échecs', 'Chess'], ['المس قطعتك ثم المربع المضيء. من يُميت ملك خصمه يفوز.', 'Touche ta pièce puis une case allumée. Mets le roi mat.', 'Tap your piece, then a lit square. Checkmate the king.'], { turns: true }),
-    basket: G('basket', 5, basket, 'split', ['كرة السلة', 'Basket', 'Basketball'], ['ارمِ حين يقابل خطك السلة المتحركة.', 'Lance quand ta ligne croise le panier.', 'Shoot when your line meets the moving hoop.']),
-    darts: G('darts', 21, darts, 'split', ['السهام', 'Fléchettes', 'Darts'], ['ارمِ حين يكون المؤشر في الوسط. أول من يجمع 21 يفوز.', 'Lance quand la mire est au centre. Le premier à 21.', 'Throw when the sight is near the centre. First to 21.']),
-    moles: G('moles', 15, moles, 'split', ['صيد الفئران', 'La taupe', 'Whack a mole'], ['اضرب الفأر، واحذر القنبلة: تنقصك 3.', 'Tape la taupe, évite la bombe : −3.', 'Hit the mole, avoid the bomb: −3.']),
-    snake: G('snake', 3, snake, 'ctl', ['الثعبان', 'Serpent', 'Snake'], ['كُل 5 تفاحات أو اجعل خصمك يصطدم.', 'Mange 5 pommes ou fais percuter l’adversaire.', 'Eat 5 apples or make the other one crash.'])
+    darts: G('darts', 21, darts, 'split', ['السهام', 'Fléchettes', 'Darts'], ['المس نصفك حين يكون المؤشر في الوسط. أول من يجمع 21 يفوز.', 'Lance quand la mire est au centre. Le premier à 21.', 'Throw when the sight is near the centre. First to 21.']),
+    moles: G('moles', 15, moles, 'split', ['صيد الفئران', 'La taupe', 'Whack a mole'], ['اضرب الفأر، واحذر القنبلة: تنقصك 3.', 'Tape la taupe, évite la bombe : −3.', 'Hit the mole, avoid the bomb: −3.'])
   };
-  [['basket', HOOPS], ['darts', BOARDS], ['snake', MAZES]].forEach(([id, list]) => { X_[id].themes = list.map((m) => m[0]); X_[id].maps = X_[id].themes.map((t) => Gfx.names[t]); });
+  [['darts', BOARDS]].forEach(([id, list]) => { X_[id].themes = list.map((m) => m[0]); X_[id].maps = X_[id].themes.map((t) => Gfx.names[t]); });
   return X_;
 };
