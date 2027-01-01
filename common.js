@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const D = {
-    appName:['جرس المسابقات','Buzzer de quiz','Quiz buzzer'],
+    appName:['VoltBuzz','VoltBuzz','VoltBuzz'],
     tagline:['من الأسرع؟ هاتف لكل فريق','Qui est le plus rapide ? Un téléphone par équipe','Who is fastest? One phone per team'],
     iHost:['أنا الحَكَم','Je suis l’arbitre','I am the host'], iHostSub:['أنشئ غرفة وأدر المسابقة','Créez une salle et menez le quiz','Create a room and run the quiz'],
     joinTeam:['الانضمام كفريق','Rejoindre en équipe','Join as a team'], join:['دخول','Entrer','Join'], code:['رمز الغرفة','Code de la salle','Room code'],

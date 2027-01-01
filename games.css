@@ -295,13 +295,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .rank>div{display:flex;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-inline-start:14px solid var(--c);border-radius:16px;padding:4px 10px;font-weight:900}
 .rank .face{width:44px;height:44px;overflow:hidden}
 .rank span{flex:1;text-align:start}
-#arena .ctrls{display:flex;flex:0 0 min(24%,190px);gap:6px;padding:6px;background:#2a1a3e;direction:ltr}
-#arena .ctrls.c1{transform:rotate(180deg)}
-.seat{flex:1;display:flex;align-items:stretch;gap:6px;min-width:0}
-.stick{flex:1;position:relative;border-radius:22px;background:color-mix(in srgb,var(--c) 26%,transparent);border:3px solid var(--c);touch-action:none;overflow:hidden}
-.stick i{position:absolute;left:50%;top:50%;width:94px;height:94px;margin:-47px 0 0 -47px;border-radius:50%;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.55);pointer-events:none}
-.stick b{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.45)}
-.seat .act{flex:0 0 72px;align-self:center;width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:var(--c);color:#fff;font-weight:900;font-size:.85rem;touch-action:none}
+/* التحكم فوق الملعب: عصا صغيرة في كل زاوية حتى يأخذ الملعب كل الشاشة */
+#arena .ctrls{position:absolute;z-index:5;left:0;right:0;height:30%;display:flex;direction:ltr;pointer-events:none}
+#arena .ctrls.c0{bottom:0}
+#arena .ctrls.c1{top:56px;transform:rotate(180deg)}
+.seat{flex:1;position:relative;min-width:0;pointer-events:auto}
+.stick{position:absolute;inset:0;touch-action:none}
+.stick i{position:absolute;left:50px;top:calc(100% - 50px);width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:color-mix(in srgb,var(--c) 22%,rgba(20,10,45,.18));border:2.5px solid rgba(255,255,255,.65);pointer-events:none}
+.seat.far .stick i{left:calc(100% - 50px)}
+.stick b{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.seat .act{position:absolute;left:96px;bottom:20px;width:54px;height:54px;border-radius:50%;border:2.5px solid #fff;background:color-mix(in srgb,var(--c) 82%,transparent);color:#fff;font-weight:900;font-size:.72rem;touch-action:none}
+.seat.far .act{left:auto;right:96px}
+.seat:only-child .act{left:auto;right:18px;width:64px;height:64px}
 .seat .act.down{transform:scale(.9);filter:brightness(1.2)}
 #arena .mid canvas{touch-action:none}
 .score.four{gap:6px}
@@ -311,3 +316,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .cv>svg:nth-of-type(1){left:2%}
 .cv>svg:nth-of-type(2){right:2%;left:auto}
 .veil.solo.many .cover,.veil.solo .cover{display:block!important}
+/* صور الخرائط بنسبة ثابتة مع تمرير */
+.picker.maps{grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;align-content:start;overflow-y:auto;overscroll-behavior:contain}
+.picker.maps i{flex:none;width:100%;aspect-ratio:3/4}
+.picker.maps span{white-space:normal;min-height:2.6em}

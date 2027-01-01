@@ -151,6 +151,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   // زر اختيار يدور بين الخيارات: الملعب مشترك، والسيارة لكل لاعب
   const thumbs = new Map();
+  function sceneThumb(d, k) { return d.scene.bg(k, 360, 480).toDataURL('image/jpeg', .8); }
   function mapThumb(th) {
     if (!thumbs.has('m' + th)) thumbs.set('m' + th, Gfx.ground(th, 130, 100).toDataURL());
     return thumbs.get('m' + th);
@@ -162,7 +163,7 @@
   }
   // لوحة اختيار تملأ منطقة اللاعب دون تمرير
   function picker(zone, items, value, onPick) {
-    const p = el('div', 'picker' + (items.length > 20 ? ' dense' : ''));
+    const p = el('div', 'picker' + (items.length > 20 ? ' dense' : items.some((i) => i.map) ? ' maps' : ''));
     items.forEach((it) => {
       const b = el('button', it.v === value ? 'on' : ''); b.type = 'button';
       const pic = el('i'); if (it.img) pic.style.backgroundImage = 'url(' + it.img + ')'; else pic.textContent = '?';
@@ -181,7 +182,7 @@
   function choices(g, z, me) {
     const d = g.def, repaint = (sel) => arena.querySelectorAll(sel).forEach((n) => n.paint());
     if (d.maps) z.append(chooser('map', ['الخريطة', 'Carte', 'Map'], () => mapChoice(d),
-      () => [{ v: -1, label: tr(['عشوائي', 'Au hasard', 'Random']) }].concat(d.maps.map((n, k) => ({ v: k, label: tr(n), img: mapThumb(d.themes[k]) }))),
+      () => [{ v: -1, label: tr(['عشوائي', 'Au hasard', 'Random']) }].concat(d.maps.map((n, k) => ({ v: k, label: tr(n), map: true, img: d.scene && d.scene.bg ? sceneThumb(d, k) : mapThumb(d.themes[k]) }))),
       (v) => { save('games_map2_' + d.id, v); repaint('.opt.map'); }));
     const car = () => Math.max(0, load('games_car' + me, me)) % d.cars.length;
     if (d.cars) z.append(chooser('car', ['سيارتك', 'Voiture', 'Your car'], car, () => d.cars.map((n, k) => ({ v: k, label: tr(n), img: carThumb(k, me) })), (v) => { save('games_car' + me, v); repaint('.opt.car'); }));
@@ -215,7 +216,7 @@
     g.first = rnd(2);
     const d = g.def;
     if (d.maps) g.map = pickMap(d);
-    if (d.scene) scene(d.themes[g.map]);
+    if (d.scene === true) scene(d.themes[g.map]);
     if (d.cars) g.cars = [0, 1].map((i) => Math.max(0, load('games_car' + i, i)) % d.cars.length);
     const roll = !!g.def.turns;
     const v = veil((z, me) => z.append(face(me, 'idle', 'big2 mine'), el('h2', 'count', roll ? t('draw2') : '3'), face(1 - me, 'idle', 'big2 theirs')));

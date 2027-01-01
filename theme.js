@@ -18,13 +18,13 @@
     {"id": "midnight", "n": ["منتصف الليل", "Minuit", "Midnight"], "sky": "#111133", "deep": "#07071a", "panel": "#1d1d4a", "text": "#eeeeff", "muted": "#aaaad2", "title": "#ffffff", "accent": "#8f8cff", "p1": "#8f8cff", "p2": "#5650c8", "primtx": "#ffffff", "field": "#141438", "line": "rgba(255,255,255,.14)", "ink": "#111133", "art": "radial-gradient(1.5px 1.5px at 20px 30px,rgba(255,255,255,.35),transparent) 0 0/90px 90px", "ai": ["#a5a2ff", "#111133"], "dark": 1},
     {"id": "royal", "n": ["القاعة الملكية", "Salle royale", "Royal hall"], "sky": "#2a1442", "deep": "#150a24", "panel": "#3a1f59", "text": "#f6eefc", "muted": "#c3aed6", "title": "#ffffff", "accent": "#d9b45c", "p1": "#e6c374", "p2": "#a87f2c", "primtx": "#221303", "field": "#2a1544", "line": "rgba(255,255,255,.14)", "ink": "#2a1442", "art": "repeating-radial-gradient(circle at 50% 0,transparent 0 58px,rgba(217,180,92,.08) 58px 59px)", "ai": ["#e6c374", "#2a1442"], "dark": 1},
     {"id": "ocean", "n": ["الأعماق", "Grand large", "Deep sea"], "sky": "#06343f", "deep": "#031c24", "panel": "#0d4a57", "text": "#e9fbfc", "muted": "#9cc7cd", "title": "#ffffff", "accent": "#4fd3e0", "p1": "#5fdde8", "p2": "#1f8fa3", "primtx": "#032a30", "field": "#083a45", "line": "rgba(255,255,255,.14)", "ink": "#06343f", "art": "repeating-linear-gradient(0deg,transparent 0 30px,rgba(79,211,224,.07) 30px 32px)", "ai": ["#5fdde8", "#06343f"], "dark": 1},
-    {"id": "cedar", "n": ["خشب الأرز", "Cèdre", "Cedar"], "sky": "#3a2418", "deep": "#20130c", "panel": "#4d3122", "text": "#fbf0e6", "muted": "#d3b69f", "title": "#ffffff", "accent": "#e39a55", "p1": "#eaa663", "p2": "#b0662a", "primtx": "#241104", "field": "#3a2418", "line": "rgba(255,255,255,.14)", "ink": "#3a2418", "art": "repeating-linear-gradient(90deg,rgba(255,220,180,.035) 0 3px,transparent 3px 19px)", "ai": ["#eaa663", "#2e1c12"], "dark": 1},
+    {"id": "cedar", "n": ["فولت", "Volt", "Volt"], "sky": "#101b3d", "deep": "#070b1c", "panel": "#17244a", "text": "#f4f6ff", "muted": "#a9b4d8", "title": "#ffffff", "accent": "#ffd60a", "p1": "#ffe14d", "p2": "#f2b705", "primtx": "#161102", "field": "#0d1633", "line": "rgba(255,255,255,.12)", "ink": "#101b3d", "art": "linear-gradient(115deg,transparent 0 62%,rgba(255,214,10,.10) 62% 66%,transparent 66% 68%,rgba(255,214,10,.06) 68% 70%,transparent 70%)", "ai": ["#ffe14d", "#101b3d"], "dark": 1},
     {"id": "carbon", "n": ["كربون", "Carbone", "Carbon"], "sky": "#1b1c1f", "deep": "#101113", "panel": "#292b30", "text": "#f5f5f2", "muted": "#adaea8", "title": "#ffffff", "accent": "#f2b705", "p1": "#f6c21c", "p2": "#c99400", "primtx": "#1c1500", "field": "#1a1b1e", "line": "rgba(255,255,255,.14)", "ink": "#1b1c1f", "art": "repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 6px,transparent 6px 12px),repeating-linear-gradient(-45deg,rgba(255,255,255,.02) 0 6px,transparent 6px 12px)", "ai": ["#f6c21c", "#1b1c1f"], "dark": 1},
-    {"id": "sand", "n": ["رخام رملي", "Sable", "Sandstone"], "sky": "#f7f1e6", "deep": "#e7d9c0", "panel": "#fffdf8", "text": "#3a2c18", "muted": "#7d6b50", "title": "#4a3718", "accent": "#9a6a1f", "p1": "#a87525", "p2": "#6f4a0f", "primtx": "#fff8ea", "field": "#ffffff", "line": "rgba(20,20,45,.14)", "ink": "#4a3718", "art": "linear-gradient(115deg,transparent 0 40%,rgba(154,106,31,.07) 40% 42%,transparent 42% 70%,rgba(154,106,31,.05) 70% 71%,transparent 71%)", "ai": ["#e8b86a", "#33260f"]},
+    {"id": "sand", "n": ["فحم ونحاس", "Cuivre", "Copper"], "sky": "#211c19", "deep": "#100d0c", "panel": "#2b2522", "text": "#f7efe9", "muted": "#bcaca1", "title": "#ffffff", "accent": "#d99366", "p1": "#e6a67c", "p2": "#a9623a", "primtx": "#1e0f06", "field": "#1c1816", "line": "rgba(230,166,124,.22)", "ink": "#211c19", "art": "radial-gradient(ellipse 80% 35% at 50% -5%,rgba(217,147,102,.22),transparent 70%)", "ai": ["#e6a67c", "#211c19"], "dark": 1},
     {"id": "sky", "n": ["سماء صافية", "Ciel clair", "Clear sky"], "sky": "#eef7fd", "deep": "#cfe4f4", "panel": "#ffffff", "text": "#0f2f47", "muted": "#54718a", "title": "#0c3552", "accent": "#0b7ec2", "p1": "#1291da", "p2": "#075f96", "primtx": "#ffffff", "field": "#ffffff", "line": "rgba(20,20,45,.14)", "ink": "#0c3552", "art": "radial-gradient(ellipse 90% 30% at 50% 108%,rgba(11,126,194,.22),transparent 70%),radial-gradient(ellipse 60% 18% at 15% 8%,rgba(255,255,255,.9),transparent 70%)", "ai": ["#6cc7f5", "#0c2c44"]},
     {"id": "slate", "n": ["المكتب الحديث", "Bureau", "Modern office"], "sky": "#f2f3f5", "deep": "#d9dde3", "panel": "#ffffff", "text": "#22272f", "muted": "#646d7a", "title": "#1d232c", "accent": "#d9560b", "p1": "#e8630f", "p2": "#b14304", "primtx": "#ffffff", "field": "#ffffff", "line": "rgba(20,20,45,.14)", "ink": "#1d232c", "art": "radial-gradient(circle,rgba(29,35,44,.12) 1px,transparent 1.5px) 0 0/18px 18px", "ai": ["#ff9a52", "#1d232c"]},
-    {"id": "lavender", "n": ["الخزامى", "Lavande", "Lavender"], "sky": "#f5f2fc", "deep": "#ded5f2", "panel": "#ffffff", "text": "#2d1f52", "muted": "#6d6191", "title": "#36236b", "accent": "#6a46c9", "p1": "#7a55dd", "p2": "#4e2fa3", "primtx": "#ffffff", "field": "#ffffff", "line": "rgba(20,20,45,.14)", "ink": "#36236b", "art": "radial-gradient(circle at 100% 0,rgba(122,85,221,.18) 0 22%,transparent 22.4%),radial-gradient(circle at 0 100%,rgba(122,85,221,.14) 0 30%,transparent 30.4%)", "ai": ["#b79cff", "#22163f"]},
-    {"id": "olive", "n": ["حديقة الزيتون", "Oliveraie", "Olive grove"], "sky": "#f5f6ea", "deep": "#dde2c4", "panel": "#fffef7", "text": "#27300f", "muted": "#66703f", "title": "#333f10", "accent": "#5f7a12", "p1": "#6d8b17", "p2": "#47590a", "primtx": "#fbffe8", "field": "#ffffff", "line": "rgba(20,20,45,.14)", "ink": "#333f10", "art": "repeating-linear-gradient(160deg,transparent 0 46px,rgba(95,122,18,.07) 46px 48px)", "ai": ["#c3e05a", "#252d0d"]}
+    {"id": "lavender", "n": ["أبيض نقي", "Blanc pur", "Pure white"], "sky": "#ffffff", "deep": "#eef0f4", "panel": "#ffffff", "text": "#12151c", "muted": "#5d6573", "title": "#0b0e14", "accent": "#1f2937", "p1": "#273244", "p2": "#0b0f17", "primtx": "#ffffff", "field": "#ffffff", "line": "rgba(15,20,30,.12)", "ink": "#0b0e14", "art": "linear-gradient(transparent,transparent)", "ai": ["#c9d1e0", "#12151c"]},
+    {"id": "olive", "n": ["أزرق مؤسسي", "Bleu cobalt", "Cobalt"], "sky": "#f3f5fd", "deep": "#dfe4f6", "panel": "#ffffff", "text": "#0f1b4c", "muted": "#566092", "title": "#101d57", "accent": "#2743d3", "p1": "#2f4fe0", "p2": "#172a94", "primtx": "#ffffff", "field": "#ffffff", "line": "rgba(23,42,148,.14)", "ink": "#101d57", "art": "linear-gradient(180deg,rgba(39,67,211,.09) 0 180px,transparent 180px)", "ai": ["#8ea0ff", "#101d57"]}
   ];
   const proTheme = (c) => {
     const page = c.art + ',linear-gradient(180deg,' + c.sky + ' 0%,' + c.deep + ' 100%)';
@@ -70,7 +70,33 @@ body>#q:empty{display:none}
 .sheet>div{background:var(--panel)!important;color:var(--title)!important}.sheet h2,.sheet h3,.sheet summary,.sheet label,.sheet span,.sheet b{color:var(--title)!important}
 .sheet .muted{color:var(--muted)!important}.sheet .card,.sheet .field,.sheet .btn:not(.primary):not(.ok):not(.bad),.sheet .icon-btn,.sheet .seg{border:1px solid var(--pb)!important;color:var(--title)!important}
 .sheet .btn.primary span,.sheet .btn.primary b,.sheet .seg button.on span,.sheet .seg button.on b{color:var(--primtx)!important}
-.themes button,select,option{background-color:var(--field);color:var(--text)}`;
+.themes button,select,option{background-color:var(--field);color:var(--text)}
+/* المظهر الاحترافي يغير الصفحة الرئيسية وقائمة الألعاب أيضاً */
+:root{--logo-a:${c.accent};--logo-b:${c.title};--logo-ink:${c.dark ? '#05070f' : '#ffffff'}}
+.toon,#newsBtn,#list button,.round,.vs,.veil .btn,.picker,.picker button,#avSheet .tp,.kinds button,#avGrid button{background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--pb)!important;box-shadow:var(--sh)!important}
+.toon,#list button{border-radius:18px!important}
+#newsBtn *,.toon small,.toon b,.toon h2{color:var(--text)!important;text-shadow:none!important}
+.joinbox .muted,.tile small,.games span.sub{color:var(--muted)!important}
+.toon.host,a.toon.quiz{background:var(--panel)!important}
+.toon .badge{background:var(--prim)!important;color:var(--primtx)!important;border:0!important}
+.toon .badge svg{color:var(--primtx)!important}
+.games .shots,.games .shots i,.quiz .art3,#list button i{border-color:var(--pb)!important}
+#code{background:var(--field)!important;color:var(--text)!important;border:1px solid var(--pb)!important}
+#join,.veil .btn.go,#cup,.picker button.on,.kinds button.on,#avGrid button.on{background:var(--prim)!important;color:var(--primtx)!important;border:0!important}
+#cup *{color:var(--primtx)!important}
+.ribbon h1{background:transparent!important;border:0!important;box-shadow:none!important;transform:none!important;color:var(--title)!important}
+.bellbtn{background:var(--prim)!important;color:var(--primtx)!important;border:0!important;box-shadow:var(--sh)!important}
+#menu h2{color:var(--title)!important}
+.prof,.prof .face{border-width:1px!important;box-shadow:none!important}
+.veil,.veil .zone{background:var(--bg)!important;color:var(--text)!important}
+.veil h2{color:var(--title)!important;text-shadow:none!important}
+.veil .cover{border:1px solid var(--pb)!important;box-shadow:var(--sh)!important}
+.picker span{color:inherit}
+.level,#versus .mode,.level button,.turnbtns button,.rank>div{background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--pb)!important;box-shadow:none!important}
+.level button.on{background:var(--prim)!important;color:var(--primtx)!important;border:0!important}
+body .veil .btn.opt{color:var(--text)!important}
+body .veil .btn.go{background:var(--prim)!important;color:var(--primtx)!important}
+.rank>div{border-inline-start:12px solid var(--c)!important}`;
     return { id: c.id, n: c.n, ai: c.ai, pro: 1, dark: c.dark, css, page, prim, primtx: c.primtx, title: c.ink };
   };
   PRO.forEach((c) => TH.push(proTheme(c)));

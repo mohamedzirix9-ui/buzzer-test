@@ -3,17 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>جرس المسابقات</title>
-<link rel="stylesheet" href="app.css?v=28">
+<title>VoltBuzz</title>
+<link rel="stylesheet" href="app.css?v=29">
 <style>
 .wrap{display:flex;flex-direction:column;gap:18px;min-height:100dvh;justify-content:center;padding-bottom:26px}
 :root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#2f9bff;--p2:#ff4d5e}
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
-.cast{display:flex;align-items:flex-end;justify-content:center;gap:6px}
-.pal{width:92px;height:110px;animation:hop 2.6s ease-in-out infinite}.pal svg{width:100%;height:100%}
-.pal.r{animation-delay:-1.3s}
 .bellbtn{width:96px;height:96px;margin-bottom:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a94,var(--p2) 60%);border:5px solid var(--ink);box-shadow:0 9px 0 var(--ink);color:#fff;display:flex;align-items:center;justify-content:center}
-.bellbtn svg.i{width:50px;height:50px}
+.bellbtn svg{width:62px;height:62px}
+.brand{margin:0;padding:0;background:none;border:0;box-shadow:none;transform:none;width:min(100%,360px);line-height:0;direction:ltr}.brand svg{width:100%;height:auto;overflow:visible}
 h1{font-size:1.9rem;font-weight:900;background:var(--sun);color:var(--ink);border:4px solid var(--ink);border-radius:20px;padding:4px 24px;box-shadow:0 6px 0 var(--ink);transform:rotate(-2deg)}
 .hero p{font-weight:800;color:var(--text)}
 .toon{border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);text-decoration:none;font:inherit;color:var(--ink);background:var(--paper)}
@@ -40,7 +38,6 @@ a.toon:active,button.toon:active{transform:translateY(5px);box-shadow:0 3px 0 va
 .tile b{font-weight:900}.tile .badge{width:54px;height:54px}
 .tile small{font-size:.75rem;font-weight:700;color:#6b5a80}
 @keyframes hop{0%,100%{translate:0 0}50%{translate:0 -9px}}
-@media (prefers-reduced-motion:reduce){.pal{animation:none}}
 .themepick{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:10px 14px;text-align:start}
 .themepick .tx{flex:1;display:flex;flex-direction:column}
 .sw{display:block;position:relative;width:54px;height:40px;border-radius:12px;flex-shrink:0;overflow:hidden;border:2px solid #fff}
@@ -78,16 +75,16 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
 .wrap{padding-bottom:90px}
 @media(min-width:860px){.wrap{display:grid;width:min(100%,940px);grid-template-columns:1fr 1fr;align-content:center}.wrap>.lang,.wrap>#newsBtn,.wrap>.hero{grid-column:1/-1;justify-self:center}.wrap>.joinbox,.wrap>.row{grid-column:1/-1}}
 </style>
-<script src="common.js?v=28"></script>
-<script src="theme.js?v=28"></script>
+<script src="common.js?v=29"></script>
+<script src="theme.js?v=29"></script>
 </head>
 <body>
 <main class="wrap">
   <div class="seg lang" id="lang"><button data-l="ar">العربية</button><button data-l="fr">Français</button><button data-l="en">English</button></div>
   <button type="button" id="newsBtn" aria-haspopup="dialog"><span id="newsText"></span><b aria-hidden="true">?</b><i id="newsDot" hidden></i></button>
   <div class="hero">
-    <div class="cast"><span class="pal" id="pal1"></span><span class="bellbtn" data-i="bell"></span><span class="pal r" id="pal2"></span></div>
-    <h1 data-t="appName"></h1><p data-t="tagline"></p>
+    <span class="bellbtn" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M27 3 9 27h12l-3 18 21-27H26z" fill="#ffd23f" stroke="#2a1a3e" stroke-width="3.5" stroke-linejoin="round"/></svg></span>
+    <h1 class="brand" aria-label="VoltBuzz"></h1><p data-t="tagline"></p>
   </div>
   <section class="toon joinbox">
     <h2 data-t="joinTeam"></h2>
@@ -100,7 +97,7 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   </a>
   <a class="toon big games" href="game.html">
     <span class="shots" id="shots"><i></i><i></i><i></i></span>
-    <span class="cap"><span class="badge num">56</span><span><b data-t="single"></b><small class="sub" id="gamesSub"></small></span></span>
+    <span class="cap"><span class="badge num">41</span><span><b data-t="single"></b><small class="sub" id="gamesSub"></small></span></span>
   </a>
   <div class="row">
     <button type="button" class="toon tile" id="screen"><span class="badge" data-i="tv"></span><b data-t="screen"></b><small data-t="screenSub"></small></button>
@@ -118,16 +115,25 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   <div class="tpgrid" id="themeGrid" role="radiogroup"></div>
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
-<script src="moves.js?v=28"></script>
-<script src="humans.js?v=28"></script>
-<script src="fx.js?v=28"></script>
-<script src="games-art.js?v=28"></script>
-<script src="mode-art.js?v=28"></script>
+<script src="moves.js?v=29"></script>
+<script src="humans.js?v=29"></script>
+<script src="fx.js?v=29"></script>
+<script src="games-art.js?v=29"></script>
+<script src="mode-art.js?v=29"></script>
 <script>
 (function () {
   const $ = C.$;
   C.icons();
   Theme.apply(Theme.saved());
+  // شعار VoltBuzz مرسوم حرفاً حرفاً حتى يظهر نفسه في كل الأجهزة
+  (function () {
+    const L = { V: [50, 'M2 10 25 90 48 10'], O: [54, 'M27 10C-5 10-5 90 27 90S59 10 27 10Z'], L: [38, 'M4 10V90H36'], T: [48, 'M2 10H46M24 10V90'], B: [46, 'M4 10V90H26C50 90 50 49 26 49H4M4 10H24C45 10 45 49 24 49'], U: [50, 'M4 10V60C4 100 46 100 46 60V10'], Z: [44, 'M3 10H42L3 90H42'] };
+    let x = 0, a = '', b = '';
+    'VOLTBUZZ'.split('').forEach((ch, k) => { const p = '<path transform="translate(' + x + ' 0)" d="' + L[ch][1] + '"/>'; if (k < 4) a += p; else b += p; x += L[ch][0] + (k === 3 ? 30 : 22); });
+    const w = x - 22, layer = (d, col, sw, dy) => '<g fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 ' + (dy || 0) + ')">' + d + '</g>';
+    document.querySelector('.brand').innerHTML = '<svg viewBox="-6 -10 ' + (w + 30) + ' 128" role="img"><g transform="translate(17 0) skewX(-9)">' +
+      layer(a + b, 'var(--logo-ink,#2a1a3e)', 32, 7) + layer(a + b, 'var(--logo-ink,#2a1a3e)', 32) + layer(a, 'var(--logo-a,#ffd23f)', 16) + layer(b, 'var(--logo-b,#fffaf2)', 16) + '</g></svg>';
+  })();
   const paintSw = (node, id) => { const c = Theme.colors(id); node.style.background = c.sky; node.style.setProperty('--p', c.prim); };
   function themeList() {
     const sel = $('theme'), k = Math.max(0, ['ar', 'fr', 'en'].indexOf(C.lang)), grid = $('themeGrid');
@@ -152,18 +158,17 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('themeSheet').addEventListener('click', (e) => { if (e.target === $('themeSheet') || e.target.closest('[data-close]')) $('themeSheet').hidden = true; });
   $('theme').addEventListener('change', () => { Theme.apply($('theme').value); try { localStorage.setItem('buzzer_theme_pick', $('theme').value); } catch (e) {} themeList(); });
   // «تحديث جديد»: عند كل تحديث أضف رقماً جديداً في VER حتى تظهر النقطة من جديد
-  const VER = '28';
+  const VER = '29';
   const NEWS = {
-    btn: ['تحديث جديد', 'Nouveautés', 'What’s new'], title: ['ما الجديد؟', 'Quoi de neuf ?', 'What’s new?'], date: ['تحديث 31 دجنبر 2026', 'Mise à jour du 31 décembre 2026', 'Update of 31 December 2026'],
+    btn: ['تحديث جديد', 'Nouveautés', 'What’s new'], title: ['ما الجديد؟', 'Quoi de neuf ?', 'What’s new?'], date: ['تحديث 1 يناير 2027', 'Mise à jour du 1er janvier 2027', 'Update of 1 January 2027'],
     items: [
-      [['56 لعبة', '56 jeux', '56 games'], ['45 لعبة ساحة للاعبين حتى أربعة بعصا تحكم حرة، وسباقات سيارات وقوارب، و11 لعبة ثنائية.', '45 jeux d’arène jusqu’à 4 au joystick, courses, et 11 jeux à deux.', '45 arena games for up to four with a free joystick, races, and 11 two-player games.']],
-      [['العب ضد الذكاء الاصطناعي', 'Jouez contre l’IA', 'Play against AI'], ['حتى 3 خصوم آليين بثلاث مستويات، ولكل واحد شخصية تعدّلها.', 'Jusqu’à 3 adversaires, 3 niveaux, personnages modifiables.', 'Up to 3 bots, 3 levels, editable characters.']],
-      [['الفرق', 'Les équipes', 'Teams'], ['الاسم والشخصية يبقيان في هاتف الفريق، وبعد المباراة يمكنه الذهاب للواجهة الرئيسية ثم يرجع وحده.', 'Le nom et le personnage restent sur le téléphone ; retour automatique au match suivant.', 'Name and character stay on the phone; auto-return for the next match.']],
-      [['مغارة التنين والأطوار', 'Grotte et modes', 'Cave and modes'], ['أسئلة خاصة بالمغارة، لوحة حَكَم جديدة، وصور تشرح كل طور.', 'Questions dédiées, nouveau tableau, images explicatives.', 'Dedicated questions, new panel, clearer mode art.']],
-      [['المظاهر', 'Les thèmes', 'Themes'], ['مظاهر متحركة جديدة، منها مظاهر احترافية.', 'Nouveaux thèmes animés, dont des thèmes professionnels.', 'New animated themes, including professional ones.']],
-      [['المساعد الذكي', 'Assistant IA', 'AI assistant'], ['يساعد الحَكَم على تحضير الأسئلة.', 'Il aide l’arbitre à préparer les questions.', 'Helps the referee prepare questions.']],
-      [['منع الغش', 'Anti-triche', 'Anti-cheat'], ['الخروج من الصفحة أثناء الجولة يُكتشف، وعلامة مائية باسم الفريق تظهر فوق الأسئلة.', 'Quitter la page est détecté, et le nom de l’équipe s’affiche en filigrane sur les questions.', 'Leaving the page is detected, and the team name is watermarked over questions.']],
-      [['إصلاحات', 'Corrections', 'Fixes'], ['قرص الهوكي لم يعد يعلق في الأركان.', 'Le palet ne reste plus coincé.', 'The puck no longer gets stuck.']]
+      [["اسم جديد: VoltBuzz", "Nouveau nom : VoltBuzz", "New name: VoltBuzz"], ["شعار جديد وصفحة رئيسية أنظف.", "Nouveau logo et accueil épuré.", "New logo and a cleaner home page."]],
+      [["41 لعبة", "41 jeux", "41 games"], ["حذفنا الألعاب المكررة، ولكل لعبة ساحة خرائطها الخاصة.", "Les doublons sont retirés ; chaque jeu d’arène a ses cartes.", "Duplicates removed; each arena game has its own maps."]],
+      [["سباقات جديدة", "Nouvelles courses", "New races"], ["15 حلبة سيارات و10 مسارات قوارب بقناطر وحواجز، ولكل سيارة سرعتها.", "15 circuits et 10 parcours bateaux avec ponts et barrières ; vitesses différentes.", "15 car tracks and 10 boat courses with bridges and barriers; cars differ in speed."]],
+      [["كرة القدم والغولف", "Football et golf", "Football and golf"], ["10 ملاعب بمرمى، و8 ملاعب غولف بعوائق.", "10 terrains avec buts et 8 parcours de golf.", "10 pitches with goals and 8 golf courses."]],
+      [["ألعاب أعيد بناؤها", "Jeux refaits", "Rebuilt games"], ["الشبح والزومبي بالعدوى، مزرعة لكل لاعب في الدجاج، ومطاردة شرطة في مدينة كبيرة.", "Fantôme et zombie par contagion, une ferme chacun, poursuite en grande ville.", "Ghost and zombie infection, a farm for each player, a big-city police chase."]],
+      [["تحكم أصغر", "Commandes réduites", "Smaller controls"], ["عصا صغيرة في الزوايا والملعب يأخذ الشاشة كلها.", "Petits joysticks aux coins, terrain plein écran.", "Small corner joysticks and a full-screen field."]],
+      [["المظاهر", "Les thèmes", "Themes"], ["مظاهر احترافية جديدة تغير الموقع كله.", "Les thèmes pro changent tout le site.", "Professional themes now restyle the whole site."]]
     ]
   };
   const NL = () => Math.max(0, ['ar', 'fr', 'en'].indexOf(C.lang));
@@ -205,12 +210,10 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('join').addEventListener('click', () => go('player.html'));
   $('screen').addEventListener('click', () => go('screen.html'));
   // شخصيتا الترحيب وأغلفة الألعاب
-  $('pal1').innerHTML = Fx.svg({ a: 'fox' }, 'idle', 100, 1);
-  $('pal2').innerHTML = Fx.svg({ a: 'panda' }, 'idle', 100, 2);
   ['sumo', 'race', 'tanks'].forEach((id, i) => { $('shots').children[i].innerHTML = Art.cover(id); });
   lang(C.lang);
 })();
 </script>
-<script src="back.js?v=28"></script>
+<script src="back.js?v=29"></script>
 </body>
 </html>
