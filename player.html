@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<meta name="color-scheme" content="dark">
+<style>body.settling>*:not(#status):not(script):not(canvas){display:none!important}body.settling #status{display:block;margin-top:45vh;font-size:1.3rem;text-align:center}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>VoltBuzz</title>
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=32">
 <style>
 html,body{height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -50,8 +52,8 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
 #wm[hidden]{display:none}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com">
-<script src="common.js?v=31"></script>
-<script src="theme.js?v=31"></script>
+<script src="common.js?v=32"></script>
+<script src="theme.js?v=32"></script>
 <style>#buzz:disabled #main,#buzz:disabled #sub{text-shadow:0 0 6px #000,0 2px 8px #000}#edit,#change{background:var(--card)!important;color:var(--text)!important;border-radius:99px;padding:5px 18px;align-self:center}#edit[hidden]{display:none}</style>
 </head>
 <body>
@@ -69,14 +71,14 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
   <button id="change" hidden></button>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
 <script src="firebase-config.js"></script>
-<script src="net.js?v=31"></script>
-<script src="sounds.js?v=31"></script>
-<script src="humans.js?v=31"></script>
-<script src="moves.js?v=31"></script>
-<script src="fx.js?v=31"></script>
-<script src="qr.js?v=31"></script>
-<script src="extra.js?v=31"></script>
-<script src="dragon.js?v=31"></script>
+<script src="net.js?v=32"></script>
+<script src="sounds.js?v=32"></script>
+<script src="humans.js?v=32"></script>
+<script src="moves.js?v=32"></script>
+<script src="fx.js?v=32"></script>
+<script src="qr.js?v=32"></script>
+<script src="extra.js?v=32"></script>
+<script src="dragon.js?v=32"></script>
 <script>
 (function () {
   'use strict';
@@ -110,7 +112,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     return d ? d.n : 0;
   }
   const btn = $('buzz');
-  let view = null, players = {}, hostOnline = false, joined = false, joining = false;
+  let view = null, players = {}, hostOnline = null, viewReady = false, entered = false, joined = false, joining = false;
   let choice = null, choiceKey = '';
   try { choice = JSON.parse(sessionStorage.getItem('choice-' + room) || 'null'); } catch (e) {}
   let profiles = null, draft = null, tab = 'a', setupKey = '', lastFx = null, flagged = '';
@@ -399,7 +401,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
     C.setLang((view && view.lang) || C.lang);
     Theme.apply((view && view.theme) || Theme.saved());
     const list = C.teamList(view);
-    const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (!hostOnline ? C.t('noHost') : '');
+    const problem = Net.error || (room.length !== 6 ? C.t('needCode') : '') || (!Net.connected ? C.t('connecting') : '') || (hostOnline === false ? C.t('noHost') : '');
     $('status').textContent = problem || (C.t('room') + ' ' + room + (C.audioReady() ? '' : ' · ' + C.t('tapSound')));
     $('status').className = problem ? 'bad' : '';
     const sc = $('scores');
@@ -419,6 +421,11 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       const n = autoPick(list);
       if (n) { team = n; claim(); render(); return; }
     }
+    // أثناء الدخول المباشر لا تظهر شاشات عابرة: انتظار واحد حتى يكتمل كل شيء
+    if (joined) entered = true;
+    const settling = room.length === 6 && !Net.error && !byHand && !entered && (!viewReady || !profiles || !playersReady || hostOnline === null || (!!team && !joined && !!view));
+    document.body.classList.toggle('settling', settling);
+    if (settling) { $('status').textContent = C.t('connecting'); $('status').className = ''; return; }
     const picking = !team;
     $('picker').hidden = !picking;
     btn.hidden = picking;
@@ -536,7 +543,7 @@ body{display:flex;flex-direction:column;gap:10px;padding:10px}
       was = Net.connected;
     });
     C.listenSfx(room);
-    Net.room(room, 'view').on('value', (s) => { view = s.val(); render(); }, Net.denied);
+    Net.room(room, 'view').on('value', (s) => { view = s.val(); viewReady = true; render(); }, Net.denied);
     Net.room(room, 'profiles').on('value', (s) => { profiles = s.val() || {}; render(); }, Net.denied);
     Net.room(room, 'host/online').on('value', (s) => { hostOnline = s.val() === true; render(); }, Net.denied);
     Net.room(room, 'players').on('value', (s) => {

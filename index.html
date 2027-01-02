@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>VoltBuzz</title>
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=32">
 <style>
 .wrap{display:flex;flex-direction:column;gap:18px;min-height:100dvh;justify-content:center;padding-bottom:26px}
 :root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#2f9bff;--p2:#ff4d5e}
@@ -75,8 +75,8 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
 .wrap{padding-bottom:90px}
 @media(min-width:860px){.wrap{display:grid;width:min(100%,940px);grid-template-columns:1fr 1fr;align-content:center}.wrap>.lang,.wrap>#newsBtn,.wrap>.hero{grid-column:1/-1;justify-self:center}.wrap>.joinbox,.wrap>.row{grid-column:1/-1}}
 </style>
-<script src="common.js?v=31"></script>
-<script src="theme.js?v=31"></script>
+<script src="common.js?v=32"></script>
+<script src="theme.js?v=32"></script>
 </head>
 <body>
 <main class="wrap">
@@ -115,11 +115,11 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   <div class="tpgrid" id="themeGrid" role="radiogroup"></div>
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
-<script src="moves.js?v=31"></script>
-<script src="humans.js?v=31"></script>
-<script src="fx.js?v=31"></script>
-<script src="games-art.js?v=31"></script>
-<script src="mode-art.js?v=31"></script>
+<script src="moves.js?v=32"></script>
+<script src="humans.js?v=32"></script>
+<script src="fx.js?v=32"></script>
+<script src="games-art.js?v=32"></script>
+<script src="mode-art.js?v=32"></script>
 <script>
 (function () {
   const $ = C.$;
@@ -158,12 +158,12 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('themeSheet').addEventListener('click', (e) => { if (e.target === $('themeSheet') || e.target.closest('[data-close]')) $('themeSheet').hidden = true; });
   $('theme').addEventListener('change', () => { Theme.apply($('theme').value); try { localStorage.setItem('buzzer_theme_pick', $('theme').value); } catch (e) {} themeList(); });
   // «تحديث جديد»: عند كل تحديث أضف رقماً جديداً في VER حتى تظهر النقطة من جديد
-  const VER = '31';
+  const VER = '32';
   const NEWS = {
     btn: ['تحديث جديد', 'Nouveautés', 'What’s new'], title: ['ما الجديد؟', 'Quoi de neuf ?', 'What’s new?'], date: ['تحديث 2 يناير 2027', 'Mise à jour du 2 janvier 2027', 'Update of 2 January 2027'],
     items: [
       [["اسم جديد: VoltBuzz", "Nouveau nom : VoltBuzz", "New name: VoltBuzz"], ["شعار جديد وصفحة رئيسية أنظف.", "Nouveau logo et accueil épuré.", "New logo and a cleaner home page."]],
-      [["المبارزة الأعظم", "Le duel suprême", "The supreme duel"], ["طور جديد: 26 سلاحاً، 20 خريطة، بطولة زعماء، نجاة وكرة السلاح.", "Nouveau mode : 26 armes, 20 cartes, boss, survie et football armé.", "New mode: 26 weapons, 20 maps, bosses, survival and weapon football."]],
+      [["المبارزة الأعظم", "Le duel suprême", "The supreme duel"], ["46 سلاحاً، 24 خريطة، محرر خرائط، زومبي، زعماء، نجاة وكرة السلاح.", "46 armes, 24 cartes, éditeur de cartes, zombies, boss, survie et football armé.", "46 weapons, 24 maps, a map editor, zombies, bosses, survival and weapon football."]],
       [["ترتيب متعدد الألعاب", "Jeux triés", "Games tidied up"], ["10 ألعاب ثنائية ومطاردة الشرطة بصورة جديدة.", "10 jeux à deux et la poursuite policière avec une nouvelle image.", "10 two-player games and the police chase with a new cover."]],
       [["المظاهر", "Les thèmes", "Themes"], ["مظاهر احترافية جديدة تغير الموقع كله.", "Les thèmes pro changent tout le site.", "Professional themes now restyle the whole site."]]
     ]
@@ -211,6 +211,6 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   lang(C.lang);
 })();
 </script>
-<script src="back.js?v=31"></script>
+<script src="back.js?v=32"></script>
 </body>
 </html>
