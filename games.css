@@ -179,24 +179,28 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .pstrip .fire.down{background:var(--sun);box-shadow:0 2px 0 var(--ink);translate:0 5px}
 .pstrip.s2 .fire.down{box-shadow:0 -2px 0 var(--ink)}
 /* الشطرنج */
-[data-game=chess] .zone{background:var(--me)!important}
-[data-game=chess] .mid{background:radial-gradient(circle at 50% 50%,#8a6dff,#4a35b0)}
-.chess{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);direction:ltr;border:4px solid var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 8px 0 var(--ink)}
-.sq{position:relative;border:0;padding:1px;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
-.sq.light{background:#fff1d0}.sq.dark{background:#c9976a}
-.sq.last{box-shadow:inset 0 0 0 40px rgba(255,210,63,.45)}
-.sq.sel{background:var(--sun)}
-.sq.check{background:radial-gradient(circle,#ff2440 30%,#ff9aa6 75%)}
-.sq svg{width:100%;height:100%;pointer-events:none}.sq svg.pc1{transform:rotate(180deg)}
-.sq.to::after{content:'';position:absolute;width:32%;height:32%;border-radius:50%;background:#2bbd5f;border:2px solid var(--ink);pointer-events:none}
-.sq.to:has(svg)::after{width:86%;height:86%;background:transparent;border:4px solid #2bbd5f}
-.sq.landed svg{animation:land .3s ease-out}
-@keyframes land{0%{scale:1.45}100%{scale:1}}
+[data-game=chess] .zone{background:#262421!important;color:#fff}
+[data-game=chess] .zone.strip:not(.turn){filter:brightness(.75)}
+[data-game=chess] .zone.strip.turn{box-shadow:inset 0 0 0 3px #81b64c}
+[data-game=chess] .mid{background:#312e2b}
+.zone .side{font-size:.75rem;font-weight:900;padding:2px 10px;border-radius:6px;background:#f8f8f3;color:#262421}.zone.black .side{background:#4b4845;color:#fff;border:1px solid #888}
+.chess{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);direction:ltr;border-radius:4px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.sq{position:relative;border:0;border-radius:0;padding:0;margin:0;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;font:800 10px system-ui,sans-serif}
+.sq.light{background:#ebecd0;color:#739552}.sq.dark{background:#739552;color:#ebecd0}
+.sq[data-r]::before{content:attr(data-r);position:absolute;top:1px;left:2px}
+.sq[data-f]::after{content:attr(data-f);position:absolute;bottom:0;right:2px}
+.sq.last,.sq.sel{box-shadow:inset 0 0 0 40px rgba(255,255,40,.45)}
+.sq.check{background:radial-gradient(circle,#ff2a1f 20%,rgba(255,0,0,.55) 55%,transparent 80%),#b9b48f}
+.sq svg{width:96%;height:96%;pointer-events:none;position:relative}
+.sq.to::after{content:'';position:absolute;inset:34%;border-radius:50%;background:rgba(0,0,0,.24);pointer-events:none}
+.sq.to:has(svg)::after{inset:0;background:transparent;border:5px solid rgba(0,0,0,.24)}
+.sq.landed svg{animation:land .18s ease-out}
+@keyframes land{0%{scale:1.18}100%{scale:1}}
 .promo{position:absolute;z-index:5;display:flex;gap:8px;padding:12px;background:var(--paper);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);animation:boing .25s ease-out}
 .promo.pc1{transform:rotate(180deg)}
 .promo button{width:64px;height:64px;border-radius:14px;border:3px solid var(--ink);background:#fff;padding:4px}
-.taken{display:flex;flex-wrap:wrap;justify-content:center;max-width:150px;direction:ltr}.taken i{width:20px;height:20px}.taken svg{width:100%;height:100%}
-[data-game=chess] .zone.strip .msg{font-size:.9rem;padding:1px 10px}
+.taken{display:flex;flex-wrap:wrap;justify-content:center;max-width:150px;direction:ltr;background:#5a5652;border-radius:8px;padding:0 3px}.taken:empty{display:none}.taken i{width:20px;height:20px}.taken svg{width:100%;height:100%}
+[data-game=chess] .zone.strip .msg{font-size:.9rem;padding:1px 10px;color:#262421}
 /* صيد الفئران */
 [data-game=moles] .zone{background:linear-gradient(#69c95a,#4aa944)!important;box-shadow:inset 0 0 0 5px var(--me)}
 .holes{flex:1;min-height:0;width:min(100%,400px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;direction:ltr}
@@ -324,3 +328,5 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .duelcard{display:grid;grid-template-columns:86px 1fr;grid-template-rows:auto auto;align-content:center;column-gap:12px;margin:0 auto 16px;max-width:620px;padding:12px;border-radius:22px;border:3px solid var(--ink,#1c1238);background:linear-gradient(120deg,#ff4d5e,#7b3fd6);color:#fff;text-decoration:none;box-shadow:0 6px 0 rgba(0,0,0,.3)}
 .duelcard .pic{grid-row:span 2;width:86px;height:64px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 64' fill='none' stroke-linecap='round'%3E%3Cpath d='M18 52L62 10M68 52L24 10' stroke='%231c1238' stroke-width='12'/%3E%3Cpath d='M18 52L62 10' stroke='%238fe9ff' stroke-width='6'/%3E%3Cpath d='M68 52L24 10' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M16 40l14 14M70 40L56 54' stroke='%23ffd60a' stroke-width='6'/%3E%3C/svg%3E") center/contain no-repeat}
 .duelcard b{font-size:1.35rem;align-self:end}.duelcard small{opacity:.9;align-self:start}
+
+.chess.face .sq svg.pc1{rotate:180deg}

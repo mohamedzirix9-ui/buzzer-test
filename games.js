@@ -866,7 +866,7 @@
   const useThemes = (d, list) => { d.themes = list; d.maps = list.map((t) => Gfx.names[t]); };
   useThemes(GAMES.find((d) => d.id === 'hockey'), TABLES.map((p) => p.th));
   useThemes(GAMES.find((d) => d.id === 'pong'), COURTS.map((p) => p.th));
-  GAMES.forEach((d) => { if (!d.maps) { useThemes(d, Gfx.names.map((n, k) => k)); d.scene = true; } });
+  GAMES.forEach((d) => { if (!d.maps && d.id !== 'chess') { useThemes(d, Gfx.names.map((n, k) => k)); d.scene = true; } });
 
   C.setLang(C.lang);
   Theme.apply(Theme.saved());

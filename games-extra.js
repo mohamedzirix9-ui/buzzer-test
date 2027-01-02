@@ -18,18 +18,22 @@ window.ExtraGames = function (H) {
   };
 
   // ================= الشطرنج =================
+  // قطع بالشكل الكلاسيكي (Staunton): أبيض وأسود كما في تطبيقات الشطرنج
   const PIECE = (() => {
-    const base = '<path d="M24 86h52q5 0 5 5v3H19v-3q0-5 5-5z"/>';
+    const base = '<path d="M27 80h46l3 7H24z"/><path d="M21 87h58q3 0 3 3v4H18v-4q0-3 3-3z"/>';
     const b = {
-      p: '<path d="M36 86q2-22 9-30q-9-5-9-15a14 14 0 1 1 28 0q0 10-9 15q7 8 9 30z"/>',
-      r: '<path d="M30 86l5-42h-8V20h12v9h6v-9h10v9h6v-9h12v24h-8l5 42z"/>',
-      n: '<path d="M30 86q0-20 18-32q-8 0-14 8q-12 2-14-10l22-26l4-14l9 11q24 8 22 36q-1 18-5 27z"/><circle cx="46" cy="32" r="3.5" fill="#2a1a3e" stroke="none"/>',
-      b: '<path d="M33 86q4-12 11-18q-13-8-11-22q2-14 17-30q15 16 17 30q2 14-11 22q7 6 11 18z"/><circle cx="50" cy="11" r="6"/><path d="M50 32v20M41 41h18" fill="none"/>',
-      q: '<path d="M29 86l5-24l-14-36l18 16l12-28l12 28l18-16l-14 36l5 24z"/><circle cx="20" cy="22" r="5.5"/><circle cx="50" cy="12" r="5.5"/><circle cx="80" cy="22" r="5.5"/>',
-      k: '<path d="M44 6h12v9h9v11h-9v10h-12V26h-9V15h9z"/><path d="M31 86l3-18q-18-10-14-24q8-16 30-4q22-12 30 4q4 14-14 24l3 18z"/>'
+      p: '<path d="M33 80q1-17 11-27h-7v-6h8q-9-5-9-15a14 14 0 1 1 28 0q0 10-9 15h8v6h-7q10 10 11 27z"/>',
+      r: '<path d="M31 80l4-37l-9-8V15h11v8h8v-8h10v8h8v-8h11v20l-9 8l4 37z"/><path class="d" d="M35 43h30M33 71h34"/>',
+      n: '<path d="M32 80q-2-18 17-31q-7 0-13 7q-5 6-12 3q-8-5-4-12l18-22l1-15l11 9q28 6 29 33q1 15-8 28z"/><circle class="e" cx="44" cy="32" r="3.5"/><path class="d" d="M55 21q17 10 15 34M22 51l7 2"/>',
+      b: '<path d="M35 80q2-11 11-17h-9v-6h5q-11-8-9-21q3-13 17-23q14 10 17 23q2 13-9 21h5v6h-9q9 6 11 17z"/><circle cx="50" cy="10" r="5.5"/><path class="d" d="M56 24L45 40"/>',
+      q: '<path d="M32 80l4-19h-4v-7h6L19 23l19 17l3-28l9 27l9-27l3 28l19-17l-19 31h6v7h-4l4 19z"/><circle cx="19" cy="20" r="5"/><circle cx="40" cy="11" r="5"/><circle cx="60" cy="11" r="5"/><circle cx="81" cy="20" r="5"/>',
+      k: '<path d="M46 4h8v7h7v8h-7v9h-8v-9h-7v-8h7z"/><path d="M33 80l4-17q-17-9-17-22q0-12 13-13q11-1 17 9q6-10 17-9q13 1 13 13q0 13-17 22l4 17z"/><path class="d" d="M50 37v26M36 63h28"/>'
     };
     const out = {};
-    Object.keys(b).forEach((k) => { out[k] = (i) => `<svg viewBox="0 0 100 100" fill="${COL[i]}" stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${b[k]}${base}</svg>`; });
+    Object.keys(b).forEach((k) => { out[k] = (white) => {
+      const f = white ? '#f8f8f3' : '#4b4845', l = white ? '#3a3835' : '#151413', d = white ? '#3a3835' : '#e9e7e0';
+      return `<svg viewBox="0 0 100 100" fill="${f}" stroke="${l}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">${(b[k] + base).replace(/class="d"/g, `fill="none" stroke="${d}"`).replace(/class="e"/g, `fill="${d}" stroke="none"`)}</svg>`;
+    }; });
     return out;
   })();
 
@@ -106,20 +110,25 @@ window.ExtraGames = function (H) {
 
   function chess(g, ui) {
     const say = turns(ui), board = el('div', 'chess'), size = fit(ui.mid, 1);
+    // من يبدأ يلعب بالأبيض
+    const white = (o) => o === g.first;
+    ui.z.forEach((z, i) => { z.classList.add(white(i) ? 'white' : 'black'); const n = el('span', 'side', tr(white(i) ? ['الأبيض', 'Blancs', 'White'] : ['الأسود', 'Noirs', 'Black'])); z.append(n); });
     board.style.width = board.style.height = size + 'px';
+    if (!isBot(1)) board.classList.add('face'); // لاعبان متقابلان: قطع كل واحد باتجاهه
     ui.mid.append(board);
     let s = Rules.start(g.first), sel = -1, moves = [], last = null, choosing = false;
     const seen = new Map();
     const lost = [0, 1].map((i) => { const n = el('div', 'taken'); ui.z[i].append(n); return n; });
     const cells = Array.from({ length: 64 }, (_, k) => {
       const c = el('button', 'sq ' + (((k % 8) + (k >> 3)) % 2 ? 'dark' : 'light')); c.type = 'button'; board.append(c);
+      if (k % 8 === 0) c.dataset.r = g.first ? (k >> 3) + 1 : 8 - (k >> 3); if (k > 55) c.dataset.f = (g.first ? 'hgfedcba' : 'abcdefgh')[k % 8];
       press(c, () => tap(k)); return c;
     });
     function draw() {
       const check = Rules.inCheck(s.b, s.turn);
       cells.forEach((c, k) => {
         const p = s.b[k];
-        c.innerHTML = p ? PIECE[p.t](p.o) : '';
+        c.innerHTML = p ? PIECE[p.t](white(p.o)) : '';
         if (p) c.firstChild.classList.add('pc' + p.o);
         c.classList.toggle('sel', k === sel);
         c.classList.toggle('last', !!last && (k === last.from || k === last.to));
@@ -143,12 +152,12 @@ window.ExtraGames = function (H) {
     function promote(m, o) {
       choosing = true;
       const box = el('div', 'promo pc' + o);
-      ['q', 'r', 'b', 'n'].forEach((t) => { const b = el('button'); b.type = 'button'; b.innerHTML = PIECE[t](o); press(b, () => { if (g.paused) return; box.remove(); choosing = false; play(m, t); }); box.append(b); });
+      ['q', 'r', 'b', 'n'].forEach((t) => { const b = el('button'); b.type = 'button'; b.innerHTML = PIECE[t](white(o)); press(b, () => { if (g.paused) return; box.remove(); choosing = false; play(m, t); }); box.append(b); });
       ui.mid.append(box);
     }
     function play(m, promo) {
       const n = Rules.apply(s, m, promo);
-      if (n.capture) { const i = el('i'); i.innerHTML = PIECE[n.capture.t](n.capture.o); lost[s.turn].append(i); SFX.good(); } else SFX.hit();
+      if (n.capture) { const i = el('i'); i.innerHTML = PIECE[n.capture.t](white(n.capture.o)); lost[s.turn].append(i); SFX.good(); } else SFX.hit();
       s = n; last = m; sel = -1; moves = [];
       draw(); cells[m.to].classList.add('landed'); setTimeout(() => cells[m.to].classList.remove('landed'), 300);
       const key = s.b.map((p) => (p ? p.t + p.o : '')).join(',') + s.turn + s.ep;
