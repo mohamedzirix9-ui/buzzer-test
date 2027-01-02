@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>VoltBuzz</title>
-<link rel="stylesheet" href="app.css?v=29">
+<link rel="stylesheet" href="app.css?v=30">
 <style>
 .wrap{display:flex;flex-direction:column;gap:18px;min-height:100dvh;justify-content:center;padding-bottom:26px}
 :root{--ink:#2a1a3e;--paper:#fffaf2;--sun:#ffd23f;--p1:#2f9bff;--p2:#ff4d5e}
@@ -75,8 +75,8 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
 .wrap{padding-bottom:90px}
 @media(min-width:860px){.wrap{display:grid;width:min(100%,940px);grid-template-columns:1fr 1fr;align-content:center}.wrap>.lang,.wrap>#newsBtn,.wrap>.hero{grid-column:1/-1;justify-self:center}.wrap>.joinbox,.wrap>.row{grid-column:1/-1}}
 </style>
-<script src="common.js?v=29"></script>
-<script src="theme.js?v=29"></script>
+<script src="common.js?v=30"></script>
+<script src="theme.js?v=30"></script>
 </head>
 <body>
 <main class="wrap">
@@ -97,7 +97,7 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   </a>
   <a class="toon big games" href="game.html">
     <span class="shots" id="shots"><i></i><i></i><i></i></span>
-    <span class="cap"><span class="badge num">41</span><span><b data-t="single"></b><small class="sub" id="gamesSub"></small></span></span>
+    <span class="cap"><span class="badge num">12</span><span><b data-t="single"></b><small class="sub" id="gamesSub"></small></span></span>
   </a>
   <div class="row">
     <button type="button" class="toon tile" id="screen"><span class="badge" data-i="tv"></span><b data-t="screen"></b><small data-t="screenSub"></small></button>
@@ -115,11 +115,11 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   <div class="tpgrid" id="themeGrid" role="radiogroup"></div>
 </div></div>
 <script>C.setLang(C.lang);C.icons();Theme.apply(Theme.saved());</script>
-<script src="moves.js?v=29"></script>
-<script src="humans.js?v=29"></script>
-<script src="fx.js?v=29"></script>
-<script src="games-art.js?v=29"></script>
-<script src="mode-art.js?v=29"></script>
+<script src="moves.js?v=30"></script>
+<script src="humans.js?v=30"></script>
+<script src="fx.js?v=30"></script>
+<script src="games-art.js?v=30"></script>
+<script src="mode-art.js?v=30"></script>
 <script>
 (function () {
   const $ = C.$;
@@ -158,16 +158,13 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('themeSheet').addEventListener('click', (e) => { if (e.target === $('themeSheet') || e.target.closest('[data-close]')) $('themeSheet').hidden = true; });
   $('theme').addEventListener('change', () => { Theme.apply($('theme').value); try { localStorage.setItem('buzzer_theme_pick', $('theme').value); } catch (e) {} themeList(); });
   // «تحديث جديد»: عند كل تحديث أضف رقماً جديداً في VER حتى تظهر النقطة من جديد
-  const VER = '29';
+  const VER = '30';
   const NEWS = {
-    btn: ['تحديث جديد', 'Nouveautés', 'What’s new'], title: ['ما الجديد؟', 'Quoi de neuf ?', 'What’s new?'], date: ['تحديث 1 يناير 2027', 'Mise à jour du 1er janvier 2027', 'Update of 1 January 2027'],
+    btn: ['تحديث جديد', 'Nouveautés', 'What’s new'], title: ['ما الجديد؟', 'Quoi de neuf ?', 'What’s new?'], date: ['تحديث 2 يناير 2027', 'Mise à jour du 2 janvier 2027', 'Update of 2 January 2027'],
     items: [
       [["اسم جديد: VoltBuzz", "Nouveau nom : VoltBuzz", "New name: VoltBuzz"], ["شعار جديد وصفحة رئيسية أنظف.", "Nouveau logo et accueil épuré.", "New logo and a cleaner home page."]],
-      [["41 لعبة", "41 jeux", "41 games"], ["حذفنا الألعاب المكررة، ولكل لعبة ساحة خرائطها الخاصة.", "Les doublons sont retirés ; chaque jeu d’arène a ses cartes.", "Duplicates removed; each arena game has its own maps."]],
-      [["سباقات جديدة", "Nouvelles courses", "New races"], ["15 حلبة سيارات و10 مسارات قوارب بقناطر وحواجز، ولكل سيارة سرعتها.", "15 circuits et 10 parcours bateaux avec ponts et barrières ; vitesses différentes.", "15 car tracks and 10 boat courses with bridges and barriers; cars differ in speed."]],
-      [["كرة القدم والغولف", "Football et golf", "Football and golf"], ["10 ملاعب بمرمى، و8 ملاعب غولف بعوائق.", "10 terrains avec buts et 8 parcours de golf.", "10 pitches with goals and 8 golf courses."]],
-      [["ألعاب أعيد بناؤها", "Jeux refaits", "Rebuilt games"], ["الشبح والزومبي بالعدوى، مزرعة لكل لاعب في الدجاج، ومطاردة شرطة في مدينة كبيرة.", "Fantôme et zombie par contagion, une ferme chacun, poursuite en grande ville.", "Ghost and zombie infection, a farm for each player, a big-city police chase."]],
-      [["تحكم أصغر", "Commandes réduites", "Smaller controls"], ["عصا صغيرة في الزوايا والملعب يأخذ الشاشة كلها.", "Petits joysticks aux coins, terrain plein écran.", "Small corner joysticks and a full-screen field."]],
+      [["المبارزة الأعظم", "Le duel suprême", "The supreme duel"], ["طور جديد: 26 سلاحاً، 20 خريطة، بطولة زعماء، نجاة وكرة السلاح.", "Nouveau mode : 26 armes, 20 cartes, boss, survie et football armé.", "New mode: 26 weapons, 20 maps, bosses, survival and weapon football."]],
+      [["ترتيب متعدد الألعاب", "Jeux triés", "Games tidied up"], ["10 ألعاب ثنائية ومطاردة الشرطة بصورة جديدة.", "10 jeux à deux et la poursuite policière avec une nouvelle image.", "10 two-player games and the police chase with a new cover."]],
       [["المظاهر", "Les thèmes", "Themes"], ["مظاهر احترافية جديدة تغير الموقع كله.", "Les thèmes pro changent tout le site.", "Professional themes now restyle the whole site."]]
     ]
   };
@@ -210,10 +207,10 @@ html body #newsSheet #newsList li span{display:block;font-size:.9rem;line-height
   $('join').addEventListener('click', () => go('player.html'));
   $('screen').addEventListener('click', () => go('screen.html'));
   // شخصيتا الترحيب وأغلفة الألعاب
-  ['sumo', 'race', 'tanks'].forEach((id, i) => { $('shots').children[i].innerHTML = Art.cover(id); });
+  ['xo', 'chess', 'hockey'].forEach((id, i) => { $('shots').children[i].innerHTML = Art.cover(id); });
   lang(C.lang);
 })();
 </script>
-<script src="back.js?v=29"></script>
+<script src="back.js?v=30"></script>
 </body>
 </html>

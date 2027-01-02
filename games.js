@@ -279,7 +279,7 @@
     const four = playing().filter((x) => x !== 'off').length > 2;
     const list = GAMES.filter((d) => (four ? d.party : d.id !== 'chess'));
     let d;
-    do d = list[rnd(list.length)]; while (d.id === cup.last);
+    do d = list[rnd(list.length)]; while (list.length > 1 && d.id === cup.last);
     cup.last = d.id;
     open(d);
   }
@@ -850,8 +850,7 @@
   const H = { rnd, SFX, sprite, field, court, tr, el, art, face, press, shuffle, turns, fit, headSvg, icon: Art.icon, full: (i) => Fx.svg(looks[i], 'idle', 200, 1, 'down').replace(/ (width|height)="[^"]*"/g, ''), isBot, botLoop, level: () => diff };
   const X = window.ExtraGames(H);
   const PARTY = window.PartyGames(H);
-  const GAMES = [...PARTY,
-    { id: 'tug', goal: 3, layout: 'split', start: tug, name: ['شد الحبل', 'Tir à la corde', 'Tug of war'], help: ['اضغط بأسرع ما يمكن لتسحب العقدة نحوك.', 'Tape le plus vite possible pour tirer le nœud.', 'Tap as fast as you can to pull the knot to you.'] },
+  const GAMES = [...PARTY.filter((d) => d.id === 'police'),
     X.chess,
     { id: 'math', goal: 5, layout: 'split', start: math, name: ['الحساب السريع', 'Calcul rapide', 'Quick math'], help: ['أول جواب صحيح يأخذ النقطة. الخطأ يقفلك.', 'La première bonne réponse marque. Une erreur te bloque.', 'First right answer scores. A mistake locks you out.'] },
     X.darts,
@@ -942,6 +941,10 @@
   }
   sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('[data-close]')) sheet.hidden = true; });
   versus();
+  // طور المبارزة الأعظم: صفحة مستقلة
+  const duel = el('a', 'duelcard'); duel.href = 'duel.html';
+  duel.append(art('', 'pic', 'i'), el('b', '', tr(['المبارزة الأعظم', 'Le duel suprême', 'The supreme duel'])), el('small', '', tr(['طور جديد: أسلحة، خرائط، زعماء', 'Nouveau : armes, cartes, boss', 'New: weapons, maps, bosses'])));
+  $('list').before(duel);
   GAMES.forEach((d) => {
     const b = el('button'); b.type = 'button'; b.dataset.id = d.id;
     b.append(art(d.party ? d.cover() : Art.cover(d.id), '', 'i'), el('b', '', tr(d.name)));

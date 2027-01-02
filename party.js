@@ -729,9 +729,25 @@ window.PartyGames = function (H) {
   const covers = new Map();
   const pic = (i) => H.full(i);
   const wrap = (bg) => '<span class="cv" style="background-image:url(' + bg + ')">' + pic(0) + pic(1) + '</span>';
+  // صورة المطاردة: طريق ليلي، سيارة هاربة ووراءها الشرطة
+  function chaseCover() {
+    const cv = document.createElement('canvas'); cv.width = 400; cv.height = 280; const c = cv.getContext('2d'); c.scale(2, 2);
+    const g = c.createLinearGradient(0, 0, 0, 80); g.addColorStop(0, '#0c1240'); g.addColorStop(1, '#5a2a78'); c.fillStyle = g; c.fillRect(0, 0, 200, 140);
+    disc(c, 168, 22, 11, '#fff3c4', 0);
+    [[0, 30, 44], [28, 22, 30], [48, 28, 56], [78, 24, 36], [100, 30, 48], [132, 20, 28], [150, 26, 42], [178, 24, 34]].forEach(([x, w, h], i) => { rr(c, x, 78 - h, w, h, 2, '#1a1a4a', 1.5); for (let y = 84 - h; y < 72; y += 10) for (let k = 5; k < w - 5; k += 9) { c.fillStyle = (k + y + i) % 3 ? '#ffd86b' : '#3a3a72'; c.fillRect(x + k, y, 4, 5); } });
+    c.fillStyle = '#3d3d52'; c.fillRect(0, 78, 200, 62); c.fillStyle = '#6a6a86'; c.fillRect(0, 76, 200, 5);
+    c.fillStyle = '#ffd23f'; for (let x = 6; x < 200; x += 34) c.fillRect(x, 108, 18, 4);
+    const glow = (x, y, col) => { const r = c.createRadialGradient(x, y, 2, x, y, 40); r.addColorStop(0, col); r.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = r; c.fillRect(x - 40, y - 40, 80, 80); };
+    glow(40, 88, 'rgba(255,40,70,.75)'); glow(72, 88, 'rgba(40,120,255,.75)');
+    const car = (x, y, a, id, w, h, col) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(3, h * .3, w * .55, h * .4, 0, 0, TAU); c.fill(); Gfx.car(c, id, w, h, col); c.restore(); };
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2.5; c.lineCap = 'round'; [[104, 88, 22], [96, 98, 30], [108, 108, 16]].forEach(([x, y, n]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x - n, y); c.stroke(); });
+    car(56, 110, .06, 26, 74, 44, '#2b2f55'); car(147, 97, -.09, 1, 80, 46, '#ff4d5e');
+    return cv.toDataURL('image/jpeg', .9);
+  }
   function coverArt(id, th) {
     const def = (G.find((d) => d.id === id) || {}).def;
-    if (covers.has(id)) return wrap(covers.get(id));
+    if (covers.has(id)) return id === 'police' ? '<span class="cv" style="background-image:url(' + covers.get(id) + ')"></span>' : wrap(covers.get(id));
+    if (id === 'police') { covers.set(id, chaseCover()); return '<span class="cv" style="background-image:url(' + covers.get(id) + ')"></span>'; }
     const cv = document.createElement('canvas'); cv.width = 400; cv.height = 280;
     const c = cv.getContext('2d'); c.scale(2, 2);
     if (def && def.scene) c.drawImage(def.scene.bg(0, 420, 294), 0, 0, 200, 140); else c.drawImage(Gfx.ground(th, 200, 140), 0, 0, 200, 140);
