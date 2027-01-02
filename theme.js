@@ -403,7 +403,9 @@ body .veil .btn.go{background:var(--prim)!important;color:var(--primtx)!importan
     io = new IntersectionObserver((list) => list.forEach((e) => { const it = items.get(e.target); if (it) it.seen = e.isIntersecting; }), { rootMargin: '60px' });
     // يعمل قبل رسم الإطار التالي، فلا تومض الزينة عند إعادة بناء البطاقات
     mo = new MutationObserver((list) => {
-      if (list.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 1 && n.classList.contains('capfx')) && m.type === 'childList')) return;
+      // تغيّر النص وحده (العداد، النقاط) أو إضافة الزينة نفسها لا يستدعي إعادة المسح
+      const text = (n) => n.nodeType === 3, cap = (n) => n.nodeType === 1 && n.classList.contains('capfx');
+      if (list.every((m) => { if (m.type !== 'childList') return false; const all = [...m.addedNodes, ...m.removedNodes]; return all.every(text) || all.every(cap); })) return;
       scan();
     });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });

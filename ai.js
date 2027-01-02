@@ -123,7 +123,7 @@
     server = server === undefined ? url() : server;
     if (!server) return gemini(body, apiKey === undefined ? key() : apiKey);
     const r = await timed(server, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.ok) throw new Error(r.status === 429 ? x_('e429') : r.status === 504 ? 'timeout' : 'HTTP ' + r.status);
     return r.json();
   }
   const request = (kind, count, difficulty, avoid) => ({ action: 'generate', mode: kind, count, difficulty, topic: form.topic, source: form.source, instructions: form.instructions, qlang: form.qlang, lang: lang(), avoid: avoid.slice(-150) });
